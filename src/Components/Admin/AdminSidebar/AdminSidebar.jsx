@@ -50,6 +50,7 @@ const navigationGroups = [
 export default function AdminSidebar({
   activePath,
   admin,
+  badges = {},
   collapsed,
   mobileOpen,
   onNavigate,
@@ -109,6 +110,8 @@ export default function AdminSidebar({
               <ul className="pa-sidebar__list">
                 {visibleItems.map((item) => {
                   const active = activePath === item.path;
+                  const count = Number(badges[item.path]) || 0;
+                  const countText = count > 99 ? "99+" : String(count);
 
                   return (
                     <li key={item.path}>
@@ -119,7 +122,7 @@ export default function AdminSidebar({
                           active ? "pa-sidebar__nav-item--active" : "",
                         ].filter(Boolean).join(" ")}
                         aria-current={active ? "page" : undefined}
-                        title={collapsed ? item.label : undefined}
+                        title={collapsed ? `${item.label}${count ? ` · ${count} new` : ""}` : undefined}
                         onClick={() => onNavigate(item.path)}
                       >
                         <span className="pa-sidebar__nav-icon" aria-hidden="true">
@@ -129,6 +132,12 @@ export default function AdminSidebar({
                         {!collapsed && (
                           <span className="pa-sidebar__nav-label">
                             {item.label}
+                          </span>
+                        )}
+
+                        {count > 0 && (
+                          <span className="pa-sidebar__badge" aria-label={`${count} new`}>
+                            {countText}
                           </span>
                         )}
                       </button>

@@ -8,6 +8,7 @@ import "./PublishingManagement.css";
 import "./HomeUpdateCardPreview.css";
 import HomeUpdateCardPreview from "./HomeUpdateCardPreview";
 
+import useLiveSearch from "../../../utils/useLiveSearch";
 /* These posts also feed the home page "Highlights & Updates" cards, so the
    fields shown there are limited to what a card holds without changing size.
    The backend enforces the same limits (projenius-backend
@@ -68,6 +69,7 @@ export default function PublishingManagement({ admin }) {
   const liveCover = form.images.find((image) => image.filename === form.thumbnailFilename);
   function clearLocalImagePreviews() { for (const url of localPreviewUrls.current.values()) URL.revokeObjectURL(url); localPreviewUrls.current.clear(); setLocalImagePreviews({}); }
   useEffect(() => () => { for (const url of localPreviewUrls.current.values()) URL.revokeObjectURL(url); }, []);
+  useLiveSearch(searchInput, (value) => { if (value !== search) { setPage(1); setSearch(value); } });
   const refresh = useCallback(async () => { if (!canList) return; try { const result = await listArticles({ page, search, category: categoryFilter, status: statusFilter }); setItems(result.items || []); setPages(result.pagination?.pages || 1); } catch (error) { setState(error.message); } }, [canList, page, search, categoryFilter, statusFilter]);
   useEffect(() => { let active = true; if (!canList) return undefined; listArticles({ page, search, category: categoryFilter, status: statusFilter }).then((result) => { if (active) { setItems(result.items || []); setPages(result.pagination?.pages || 1); } }).catch((error) => { if (active) setState(error.message); }); return () => { active = false; }; }, [canList, page, search, categoryFilter, statusFilter]);
   async function submit(event) { event.preventDefault(); setBusy(true); setState(""); try { if (editingId) await updateArticle(editingId, toPayload(form)); else await saveArticle(toPayload(form)); const wasEditing = Boolean(editingId); clearLocalImagePreviews(); setForm(EMPTY); setEditingId(null); setState(wasEditing ? "Article changes saved." : "Draft saved."); await refresh(); } catch (error) { setState(error.message); } finally { setBusy(false); } }

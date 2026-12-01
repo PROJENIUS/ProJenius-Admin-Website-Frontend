@@ -14,6 +14,7 @@ import LegalManagement from "../LegalManagement/LegalManagement";
 import NewsletterManagement from "../Publishing/NewsletterManagement";
 import PublishingManagement from "../Publishing/PublishingManagement";
 import LearnerReviewsManagement from "../LearnerReviews/LearnerReviewsManagement";
+import { getAdminBadges } from "../../../services/courseManagementService";
 
 const COURSE_PERMISSIONS = [
   "courses:list",
@@ -145,6 +146,19 @@ function canOpen(admin, path) {
 export default function AdminWorkspace({ admin, onLogout }) {
   // A link from a notification email (e.g. /enquiries?search=PJ-INC-…) opens
   // that page, if this admin may see it.
+  /* Sidebar badges: new items per section. Reloaded when a page opens, every
+     minute, and right after "Clear all" on the dashboard bell. */
+  const [badges, setBadges] = useState({});
+  const loadBadges = useCallback(() => getAdminBadges()
+    .then((result) => setBadges(result.item || {}))
+    .catch(() => {}), []);
+  useEffect(() => {
+    const timer = window.setInterval(loadBadges, 60_000);
+    const refresh = () => { void loadBadges(); };
+    window.addEventListener("pj-badges-refresh", refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener("pj-badges-refresh", refresh); };
+  }, [loadBadges]);
+
   const [activePath, setActivePath] = useState(() => {
     const linked = deepLinkPath();
     return canOpen(admin, linked) ? linked : "/dashboard";
@@ -155,6 +169,8 @@ export default function AdminWorkspace({ admin, onLogout }) {
     // The link's ?search is used once; drop it so a refresh starts clean.
     if (window.location.pathname !== activePath || window.location.search) window.history.replaceState(null, "", activePath);
   }, [activePath]);
+  // Fresh badge counts whenever a page opens (also the first one).
+  useEffect(() => { void loadBadges(); }, [activePath, loadBadges]);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const legalDirtyRef = useRef(false);
@@ -283,6 +299,7 @@ export default function AdminWorkspace({ admin, onLogout }) {
       <AdminSidebar
         activePath={activePath}
         admin={admin}
+        badges={badges}
         collapsed={collapsed}
         mobileOpen={mobileOpen}
         onNavigate={handleNavigation}

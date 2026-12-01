@@ -4,6 +4,7 @@ import { hasPermission, isSuperAdmin } from "../../../utils/adminAccess";
 import { formatSubscriptionDate, subscriberSerialNumber, subscriberStatusLabel } from "../../../utils/newsletterSubscriberView";
 import "./PublishingManagement.css";
 
+import useLiveSearch from "../../../utils/useLiveSearch";
 function welcomeEmailLabel(status) {
   return ({ sent: "Sent", queued: "Queued for retry", processing: "Sending", failed: "Failed", not_queued: "Not sent" })[status] || "Not recorded";
 }
@@ -73,6 +74,12 @@ export default function NewsletterManagement({ admin }) {
   }
   async function act(action, id) { if (action === "cancel" && !window.confirm("Cancel remaining deliveries for this queued campaign?")) return; setBusy(true); try { if (action === "retry") await retryNewsletterCampaign(id); else await cancelNewsletterCampaign(id); setMessage("Campaign updated."); const response = await listNewsletterCampaigns({ page: 1, limit: 5 }); setCampaigns((response.items || []).slice(0, 5)); } catch (error) { setMessage(error.message); } finally { setBusy(false); } }
   async function showDeliveries(campaign) { setDeliveryCampaign(campaign); setBusy(true); try { const result = await listNewsletterDeliveries(campaign._id); setDeliveries(result.items || []); } catch (error) { setMessage(error.message); } finally { setBusy(false); } }
+
+  useLiveSearch(subscriberSearchInput, (value) => {
+    if (value === subscriberSearch) return;
+    setSubscriberPage(1);
+    setSubscriberSearch(value);
+  });
 
   return <section className="pa-publishing pa-newsletter">
     <header><h2>Newsletter</h2><p>Manage active subscribers and review announcement campaign delivery history.</p></header>

@@ -15,6 +15,7 @@ import {
 import { createRequestSequence } from "../utils/requestSequence";
 import { DEFAULT_REGULAR_ADMIN_PERMISSIONS, PERMISSION_MODULES } from "../utils/permissionOptions";
 
+import useLiveSearch from "../utils/useLiveSearch";
 /* =========================================================
    USERS & ACTIVITY — Super Admin only.
    Users: the Super Admin creates Admin / Staff accounts and
@@ -89,6 +90,7 @@ export default function AdminManagement() {
   const [tab, setTab] = useState("users");
   const [filters, setFilters] = useState({ search: "", role: "", status: "", page: 1, limit: 20 });
   const [draftFilters, setDraftFilters] = useState({ search: "", role: "", status: "" });
+  useLiveSearch(draftFilters.search, (value) => setFilters((current) => (current.search === value ? current : { ...current, search: value, page: 1 })));
   const [activityFilters, setActivityFilters] = useState({ category: "", actor: "", page: 1 });
   const [accounts, setAccounts] = useState({ items: [], pagination: {}, counts: {} });
   const [people, setPeople] = useState([]);

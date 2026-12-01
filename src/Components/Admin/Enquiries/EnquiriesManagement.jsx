@@ -10,6 +10,7 @@ import { hasPermission } from "../../../utils/adminAccess";
 import "./EnquiriesManagement.css";
 import { deepLinkSearch, isCareerReference } from "../../../utils/deepLink";
 
+import useLiveSearch from "../../../utils/useLiveSearch";
 const enquiryTypes = [
   { value: "", label: "All enquiry types" },
   { value: "startup", label: "Startup & Innovation" },
@@ -112,6 +113,11 @@ export default function EnquiriesManagement({
       requestSequence.current.invalidate();
     };
   }, [loadItems]);
+
+  useLiveSearch(searchInput, (value) => {
+    setPage(1);
+    setFilters((current) => (current.search === value ? current : { ...current, search: value }));
+  });
 
   function applyFilters(event) {
     event.preventDefault();

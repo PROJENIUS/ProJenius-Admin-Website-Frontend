@@ -38,4 +38,6 @@ export const getCoursePolicy = () => request("/policy");
 export const saveCoursePolicyDraft = (policy) => request("/policy", { method: "PUT", csrf: true, body: JSON.stringify(policy) });
 export const publishCoursePolicy = (policy) => request("/policy/publish", { method: "POST", csrf: true, body: JSON.stringify(policy) });
 export const getAdminDashboard = () => request("/dashboard");
+/* New-item counts for the sidebar badges (same rule as the dashboard bell). */
+export const getAdminBadges = () => request("/badges");
 export const clearDashboardNotifications = () => request("/dashboard/notifications/clear", { method: "POST", csrf: true, body: JSON.stringify({}) });

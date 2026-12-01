@@ -74,6 +74,7 @@ export default function Dashboard({ admin, onNavigate }) {
     try {
       await clearDashboardNotifications();
       setData((current) => current && { ...current, notifications: [] });
+      window.dispatchEvent(new Event("pj-badges-refresh"));
     } catch (e) {
       setError(e.message || "Notifications could not be cleared.");
     } finally {
