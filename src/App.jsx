@@ -67,10 +67,15 @@ function AdminApplication() {
       setAdmin(result.admin);
     } catch (error) {
       setAdmin(null);
-      throw new Error(
-        "Unable to sign in. Check your credentials and try again.",
-        { cause: error }
-      );
+      // Wrong details stay generic (never says which part was wrong); a
+      // lock-out or a server problem says so, so nobody keeps retrying a
+      // correct password.
+      const message = error?.status === 429
+        ? "Too many sign-in attempts. Please wait 15 minutes and try again."
+        : error?.status >= 500 || !error?.status
+          ? "The server could not be reached. Please try again in a minute."
+          : "Unable to sign in. Check your credentials and try again.";
+      throw new Error(message, { cause: error });
     }
   }
 

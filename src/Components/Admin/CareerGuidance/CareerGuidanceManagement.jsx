@@ -12,6 +12,7 @@ import {
   retryGuidanceEmails, saveGuidanceSettings, updateGuidanceBooking,
 } from "../../../services/guidanceService";
 import "./CareerGuidanceManagement.css";
+import { deepLinkSearch } from "../../../utils/deepLink";
 
 const inr = (minor) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format((minor || 0) / 100);
 const when = (v) => v ? new Date(v).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—";
@@ -22,7 +23,11 @@ export default function CareerGuidanceManagement({ admin }) {
   const can = (p) => hasPermission(admin, p);
   const [settings, setSettings] = useState(null);
   const [draft, setDraft] = useState({ fee: "", meetLink: "", callMinutes: 30, bookingOpen: true });
-  const [filters, setFilters] = useState({ when: "upcoming", status: "", search: "", page: 1 });
+  // From an email link (/career-guidance?search=PJ-CG-…): that booking, any date.
+  const [filters, setFilters] = useState(() => {
+    const linked = deepLinkSearch("/career-guidance");
+    return { when: linked ? "" : "upcoming", status: "", search: linked, page: 1 };
+  });
   const [data, setData] = useState({ items: [], counts: {}, pagination: {} });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState("");

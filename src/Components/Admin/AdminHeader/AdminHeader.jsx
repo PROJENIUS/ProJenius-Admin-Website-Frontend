@@ -50,7 +50,6 @@ const pageTitles = {
     title: "Settings",
     description: "Manage workspace preferences",
   },
-  "/careers": { title: "Job Openings", description: "Roles on the website Join Our Team page" },
   "/page-heroes": { title: "Page Heroes", description: "The first section of every website page, Home included" },
   "/legal/terms": { title: "Terms & Conditions", description: "Edit the public Terms document" },
   "/legal/privacy-policy": { title: "Privacy Policy", description: "Edit the public Privacy Policy document" },

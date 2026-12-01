@@ -135,7 +135,7 @@ export default function EnquiryDetails({ admin, kind, record, onClose, onUpdated
       <section className="pa-contact-detail" role="dialog" aria-modal="true" aria-labelledby="pa-contact-detail-title">
         <header className="pa-contact-detail__header">
           <div>
-            <span>CONTACT SUBMISSION</span>
+            <span>{kind === "career" ? "CAREER APPLICATION" : item.enquiryType === "incubation" ? "INCUBATION APPLICATION" : "CONTACT SUBMISSION"}</span>
             <h2 id="pa-contact-detail-title">{item.referenceNumber || "Submission details"}</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Close details">×</button>
@@ -168,7 +168,7 @@ export default function EnquiryDetails({ admin, kind, record, onClose, onUpdated
             </div>
 
             <dl className="pa-contact-detail__meta">
-              <div><dt>Category</dt><dd>{readableLabel(item.enquiryType || "career")}</dd></div>
+              <div><dt>Category</dt><dd>{item.enquiryType === "incubation" ? "Incubation Application" : readableLabel(item.enquiryType || "career")}</dd></div>
               <div><dt>Received</dt><dd>{formatDate(item.createdAt)}</dd></div>
               <div><dt>Reference</dt><dd>{item.referenceNumber}</dd></div>
             </dl>

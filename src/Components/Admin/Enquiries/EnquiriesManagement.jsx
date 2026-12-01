@@ -8,10 +8,12 @@ import EnquiryDetails from "../EnquiryDetails/EnquiryDetails";
 import { createRequestSequence } from "../../../utils/requestSequence";
 import { hasPermission } from "../../../utils/adminAccess";
 import "./EnquiriesManagement.css";
+import { deepLinkSearch, isCareerReference } from "../../../utils/deepLink";
 
 const enquiryTypes = [
   { value: "", label: "All enquiry types" },
   { value: "startup", label: "Startup & Innovation" },
+  { value: "incubation", label: "Incubation Application" },
   { value: "development", label: "Development" },
   { value: "workshop", label: "Workshop" },
   { value: "course", label: "Courses & Learning" },
@@ -55,14 +57,23 @@ function getEmail(item) {
   return item.answers?.email || item.answers?.emailAddress || item.answers?.contactEmail || "";
 }
 
+/* From an email link: /enquiries?search=<reference> (read once, see utils/deepLink). */
+const getInitialSearch = () => deepLinkSearch("/enquiries");
+
 export default function EnquiriesManagement({
   admin,
   title = "Contact submissions",
   description = "Review and manage enquiries and career applications received by ProJenius.",
 }) {
-  const [kind, setKind] = useState(hasPermission(admin, "enquiries:list") ? "enquiry" : "career");
-  const [searchInput, setSearchInput] = useState("");
-  const [filters, setFilters] = useState({ search: "", type: "", status: "", from: "", to: "" });
+  const [kind, setKind] = useState(() => {
+    const canEnquiries = hasPermission(admin, "enquiries:list");
+    const canCareers = hasPermission(admin, "careerApplications:list");
+    // A career application reference (PJ-JOB-…) opens the Career applications tab.
+    if (canCareers && (!canEnquiries || isCareerReference(getInitialSearch()))) return "career";
+    return "enquiry";
+  });
+  const [searchInput, setSearchInput] = useState(getInitialSearch);
+  const [filters, setFilters] = useState(() => ({ search: getInitialSearch(), type: "", status: "", from: "", to: "" }));
   const [draftFilters, setDraftFilters] = useState({ type: "", status: "", from: "", to: "" });
   const [page, setPage] = useState(1);
   const [items, setItems] = useState([]);
@@ -194,7 +205,7 @@ export default function EnquiriesManagement({
                   : items.map((item) => <tr key={item._id}>
                     <td><strong>{getName(item)}</strong><span>{getEmail(item)}</span></td>
                     <td>{item.referenceNumber}</td>
-                    <td>{kind === "career" ? "Career application" : readableLabel(item.enquiryType)}</td>
+                    <td>{kind === "career" ? "Career application" : item.enquiryType === "incubation" ? "Incubation Application" : readableLabel(item.enquiryType)}</td>
                     <td>{formatDate(item.createdAt)}</td>
                     <td><span className="pa-enquiries__status">{readableLabel(item.status)}</span>{(item.emailStatus === "failed" || item.customerEmailStatus === "failed" || item.adminEmailStatus === "failed") && <span className="pa-enquiries__email-failed">Email failed</span>}</td>
                     <td className="pa-enquiries__row-actions">{(item.emailStatus === "failed" || item.customerEmailStatus === "failed" || item.adminEmailStatus === "failed") && hasPermission(admin, kind === "career" ? "careerApplications:changeStatus" : "enquiries:changeStatus") && <button type="button" className="pa-enquiries__retry-email" disabled={Boolean(retryingId)} onClick={() => void retryEmails(item)}>{retryingId === item._id ? "Retrying…" : "Retry email"}</button>}{hasPermission(admin, kind === "career" ? "careerApplications:details" : "enquiries:details") && <button type="button" onClick={() => setSelected(item)}>View details</button>}</td>

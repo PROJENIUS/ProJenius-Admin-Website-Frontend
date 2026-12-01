@@ -84,8 +84,8 @@ export const PERMISSION_MODULES = Object.freeze([
   { label: "Home Hero", status: "available", actions: [
     { label: "View Home Hero slides", permission: "home:hero:view" }, { label: "Edit and publish Home Hero slides", permission: "home:hero:edit" },
   ] },
-  { label: "Job Openings", status: "available", actions: [
-    { label: "View job openings", permission: "careers:openings:view" }, { label: "Create, edit, publish and close job openings", permission: "careers:openings:edit" },
+  { label: "Course Reviews", status: "available", actions: [
+    { label: "View course reviews", permission: "reviews:learner:view" }, { label: "Add, edit, publish and delete course reviews", permission: "reviews:learner:edit" },
   ] },
   { label: "Page Heroes", status: "available", actions: [
     { label: "View page heroes", permission: "pages:heroes:view" }, { label: "Edit and publish page heroes", permission: "pages:heroes:edit" },

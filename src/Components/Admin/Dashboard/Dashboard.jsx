@@ -45,9 +45,10 @@ const Icon = ({ d, size = 20 }) => <svg width={size} height={size} viewBox="0 0 
 
 /* Count-up number */
 function useCountUp(target, duration = 900) {
-  const [value, setValue] = useState(reduceMotion() ? target : 0);
+  const reduce = reduceMotion();
+  const [value, setValue] = useState(reduce ? target : 0);
   useEffect(() => {
-    if (reduceMotion()) { setValue(target); return undefined; }
+    if (reduce) return undefined; // the target is shown directly below
     let frame; const start = performance.now();
     const tick = (now) => {
       const p = Math.min(1, (now - start) / duration);
@@ -56,8 +57,8 @@ function useCountUp(target, duration = 900) {
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [target, duration]);
-  return value;
+  }, [target, duration, reduce]);
+  return reduce ? target : value;
 }
 
 export default function Dashboard({ admin, onNavigate }) {
@@ -278,13 +279,14 @@ function TypeDonut({ types, onOpen }) {
   const R = 52, C = 2 * Math.PI * R;
   const order = Object.keys(TYPE_LABEL);
   const segs = useMemo(() => {
-    let acc = 0;
-    return types.map((t) => {
-      const len = total ? (t.count / total) * C : 0;
-      const seg = { ...t, color: TYPE_COLOR[order.indexOf(t.type) % TYPE_COLOR.length] || "#7a8699", len, offset: acc };
-      acc += len;
-      return seg;
-    });
+    const lengths = types.map((t) => (total ? (t.count / total) * C : 0));
+    // Each segment starts where the previous ones end.
+    return types.map((t, index) => ({
+      ...t,
+      color: TYPE_COLOR[order.indexOf(t.type) % TYPE_COLOR.length] || "#7a8699",
+      len: lengths[index],
+      offset: lengths.slice(0, index).reduce((sum, length) => sum + length, 0),
+    }));
   }, [types, total, C]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = active !== null ? segs[active] : null;
   return (

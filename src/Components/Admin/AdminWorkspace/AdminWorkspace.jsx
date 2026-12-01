@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { deepLinkPath, markDeepLinkUsed } from "../../../utils/deepLink";
 import { hasPermission, isSuperAdmin } from "../../../utils/adminAccess";
 import AdminManagement from "../../../Pages/AdminManagement";
 import AdminHeader from "../AdminHeader/AdminHeader";
@@ -9,10 +10,10 @@ import CareerGuidanceManagement from "../CareerGuidance/CareerGuidanceManagement
 import Dashboard from "../Dashboard/Dashboard";
 import EnquiriesManagement from "../Enquiries/EnquiriesManagement";
 import PageHeroesManagement from "../PageHeroes/PageHeroesManagement";
-import CareersManagement from "../Careers/CareersManagement";
 import LegalManagement from "../LegalManagement/LegalManagement";
 import NewsletterManagement from "../Publishing/NewsletterManagement";
 import PublishingManagement from "../Publishing/PublishingManagement";
+import LearnerReviewsManagement from "../LearnerReviews/LearnerReviewsManagement";
 
 const COURSE_PERMISSIONS = [
   "courses:list",
@@ -41,9 +42,10 @@ const PUBLISHING_PERMISSIONS = [
 
 const HOME_HERO_PERMISSIONS = ["home:hero:view", "home:hero:edit"];
 const PAGE_HERO_PERMISSIONS = ["pages:heroes:view", "pages:heroes:edit"];
-const CAREERS_PERMISSIONS = ["careers:openings:view", "careers:openings:edit"];
 /* Page Heroes also holds the Home Hero editor (Home is its first page). */
 const ALL_HERO_PERMISSIONS = [...HOME_HERO_PERMISSIONS, ...PAGE_HERO_PERMISSIONS];
+
+const REVIEW_PERMISSIONS = ["reviews:learner:view", "reviews:learner:edit"];
 
 const NEWSLETTER_PERMISSIONS = [
   "newsletter:subscribers:view",
@@ -74,9 +76,9 @@ const pageInformation = {
     title: "Newsletter",
     description: "Review subscribers, campaigns and delivery outcomes.",
   },
-  "/careers": {
-    title: "Job Openings",
-    description: "Roles published on the website's Join Our Team page.",
+  "/learner-reviews": {
+    title: "Course Reviews",
+    description: "Learner reviews shown in the sliding Reviews section of the website's Courses page.",
   },
   "/page-heroes": {
     title: "Page Heroes",
@@ -124,8 +126,35 @@ function hasAnyPermission(admin, permissions) {
   return permissions.some((permission) => hasPermission(admin, permission));
 }
 
+/* Who may open which page — used by the sidebar and by email deep links. */
+function canOpen(admin, path) {
+  if (!pageInformation[path]) return false;
+  if (path.startsWith("/legal/")) return hasPermission(admin, "legal:documents:view");
+  if (path === "/page-heroes") return hasAnyPermission(admin, ALL_HERO_PERMISSIONS);
+  if (path === "/learner-reviews") return hasAnyPermission(admin, REVIEW_PERMISSIONS);
+  if (path === "/administrators") return isSuperAdmin(admin);
+  if (path === "/enquiries") return hasPermission(admin, "enquiries:list") || hasPermission(admin, "careerApplications:list");
+  if (path === "/dashboard") return hasPermission(admin, "dashboard:view");
+  if (path === "/courses") return hasAnyPermission(admin, COURSE_PERMISSIONS);
+  if (path === "/career-guidance") return hasAnyPermission(admin, GUIDANCE_PERMISSIONS);
+  if (path === "/publishing") return hasAnyPermission(admin, PUBLISHING_PERMISSIONS);
+  if (path === "/newsletter") return hasAnyPermission(admin, NEWSLETTER_PERMISSIONS);
+  return true;
+}
+
 export default function AdminWorkspace({ admin, onLogout }) {
-  const [activePath, setActivePath] = useState("/dashboard");
+  // A link from a notification email (e.g. /enquiries?search=PJ-INC-…) opens
+  // that page, if this admin may see it.
+  const [activePath, setActivePath] = useState(() => {
+    const linked = deepLinkPath();
+    return canOpen(admin, linked) ? linked : "/dashboard";
+  });
+  // The address bar follows the open page, so a refresh stays here.
+  useEffect(() => {
+    markDeepLinkUsed();
+    // The link's ?search is used once; drop it so a refresh starts clean.
+    if (window.location.pathname !== activePath || window.location.search) window.history.replaceState(null, "", activePath);
+  }, [activePath]);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const legalDirtyRef = useRef(false);
@@ -157,22 +186,7 @@ export default function AdminWorkspace({ admin, onLogout }) {
     }
     if (path !== "/page-heroes") pageHeroDirtyRef.current = false;
 
-    if (path.startsWith("/legal/") && !hasPermission(admin, "legal:documents:view")) return;
-    if (path === "/page-heroes" && !hasAnyPermission(admin, ALL_HERO_PERMISSIONS)) return;
-    if (path === "/careers" && !hasAnyPermission(admin, CAREERS_PERMISSIONS)) return;
-    if (path === "/administrators" && !isSuperAdmin(admin)) return;
-    if (
-      path === "/enquiries"
-      && !hasPermission(admin, "enquiries:list")
-      && !hasPermission(admin, "careerApplications:list")
-    ) {
-      return;
-    }
-    if (path === "/dashboard" && !hasPermission(admin, "dashboard:view")) return;
-    if (path === "/courses" && !hasAnyPermission(admin, COURSE_PERMISSIONS)) return;
-    if (path === "/career-guidance" && !hasAnyPermission(admin, GUIDANCE_PERMISSIONS)) return;
-    if (path === "/publishing" && !hasAnyPermission(admin, PUBLISHING_PERMISSIONS)) return;
-    if (path === "/newsletter" && !hasAnyPermission(admin, NEWSLETTER_PERMISSIONS)) return;
+    if (!canOpen(admin, path)) return;
 
     setActivePath(path);
     setMobileOpen(false);
@@ -226,8 +240,8 @@ export default function AdminWorkspace({ admin, onLogout }) {
       return <NewsletterManagement admin={admin} />;
     }
 
-    if (activePath === "/careers" && hasAnyPermission(admin, CAREERS_PERMISSIONS)) {
-      return <CareersManagement canEdit={hasPermission(admin, "careers:openings:edit")} />;
+    if (activePath === "/learner-reviews" && hasAnyPermission(admin, REVIEW_PERMISSIONS)) {
+      return <LearnerReviewsManagement canEdit={hasPermission(admin, "reviews:learner:edit")} />;
     }
 
     if (activePath === "/page-heroes" && hasAnyPermission(admin, ALL_HERO_PERMISSIONS)) {

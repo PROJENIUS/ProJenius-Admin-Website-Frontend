@@ -7,16 +7,19 @@ import CourseLivePreview from "./CourseLivePreview";
 import CourseContentSettings from "./CourseContentSettings";
 import { courseAdminImageUrl, downloadCourseReceipt, exportCourseReport, getCourseAnalytics, getEnrollmentDetails, listCommonCourseFaqs, listCourses, listCourseNotifications, listEnrollments, listPayments, listRefunds, retryCourseNotification, retryPaymentNotifications, saveCourse, setCourseState, uploadCourseImage } from "../../../services/courseManagementService";
 import "./CourseManagement.css";
+import { deepLinkSearch } from "../../../utils/deepLink";
 
 const blank = { title: "", slug: "", shortDescription: "", description: "", aboutContent: "", category: "", language: "", level: "", duration: "", deliveryMode: "online", sessionLength: "", sessionCount: "", courseValidity: "", priceMinor: "", listPriceMinor: null, premiumEligible: false, enrollmentOpen: true, audience: "", prerequisites: "", prerequisitesDeclared: false, noPrerequisites: false, prerequisiteDetails: { priorKnowledge: "", eligibility: "", equipment: "" }, experienceLevel: "", highlights: [], badgeType: "", customBadgeLabel: "", badges: [], instructor: { name: "", designation: "", bio: "", expertise: [], profileUrl: "" }, certificate: { available: false, description: "" }, learningOutcomes: [], skills: [], tools: [], curriculum: [], projects: [], reviews: [], relatedCourseIds: [], faqs: [] };
 const money = (minor) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format((minor || 0) / 100);
 const readable = (value) => String(value || "").replaceAll("_", " ");
 
 export default function CourseManagement({ admin, onNavigate }) {
-  const [tab, setTab] = useState("courses"), [courses, setCourses] = useState([]), [previewCourses, setPreviewCourses] = useState([]), [enrollments, setEnrollments] = useState([]), [payments, setPayments] = useState([]), [refunds, setRefunds] = useState([]), [notifications, setNotifications] = useState([]), [analytics, setAnalytics] = useState(null);
+  // From an email link (/courses?search=PJ-CRS-…): the Enrolments tab, that reference.
+  const [linkedEnrolment] = useState(() => deepLinkSearch("/courses"));
+  const [tab, setTab] = useState(() => (linkedEnrolment ? "enrollments" : "courses")), [courses, setCourses] = useState([]), [previewCourses, setPreviewCourses] = useState([]), [enrollments, setEnrollments] = useState([]), [payments, setPayments] = useState([]), [refunds, setRefunds] = useState([]), [notifications, setNotifications] = useState([]), [analytics, setAnalytics] = useState(null);
   const [preview, setPreview] = useState(null), [enrollmentDetail, setEnrollmentDetail] = useState(null);
   const [commonFaqs, setCommonFaqs] = useState([]);
-  const [filters, setFilters] = useState({ page: 1, search: "", status: "", courseId: "", from: "", to: "" }), [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
+  const [filters, setFilters] = useState({ page: 1, search: linkedEnrolment, status: "", courseId: "", from: "", to: "" }), [pagination, setPagination] = useState({ page: 1, pages: 1, total: 0 });
   const [form, setForm] = useState(blank), [editing, setEditing] = useState(null), [image, setImage] = useState(null), [savedCover, setSavedCover] = useState(null), [selectedPreviewUrl, setSelectedPreviewUrl] = useState(""), [loading, setLoading] = useState(true), [error, setError] = useState(""), [notice, setNotice] = useState(""), [reloadKey, setReloadKey] = useState(0), [isDirty, setIsDirty] = useState(false);
   const [editorSection, setEditorSection] = useState("hero"), [publishIssues, setPublishIssues] = useState([]), [saving, setSaving] = useState(false);
   const selectedPreviewUrlRef = useRef("");
