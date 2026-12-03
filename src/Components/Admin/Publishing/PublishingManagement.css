@@ -15,3 +15,6 @@
 .pa-newsletter__subscriber-actions{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap}.pa-newsletter__retry-email{padding:8px 12px;border:1px solid #1879b5;border-radius:7px;background:#eef8ff;color:#126494;font:inherit;font-weight:700;cursor:pointer}.pa-newsletter__retry-email:hover:not(:disabled){background:#dff2ff}.pa-newsletter__retry-email:disabled{opacity:.55;cursor:wait}
 
 .pa-publishing__label-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.pa-publishing__count{color:#5b687b;font-size:.78rem;font-weight:600;font-variant-numeric:tabular-nums}.pa-publishing__count.is-near{color:#b45309}.pa-publishing__count.is-bad{color:#b42318}.pa-publishing__form small{color:#5b687b;font-weight:500;font-size:.8rem;line-height:1.45}.pa-publishing__form small.pa-publishing__warn,.pa-publishing__media small.pa-publishing__warn{color:#b42318;font-weight:600}.pa-publishing__form select{padding:9px 11px;border:1px solid #c9d6e4;border-radius:8px;font:inherit}
+
+/* Full preview pop-up: the same three previews, given room to breathe. */
+.pa-publishing__full-preview { display: grid; gap: 20px; padding: 18px; }

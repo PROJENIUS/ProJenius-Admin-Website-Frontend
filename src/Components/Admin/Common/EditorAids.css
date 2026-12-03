@@ -1,0 +1,147 @@
+/* Editor aids: example banner, character counter, full preview modal. */
+
+.pa-aids__example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid #f2c94c;
+  border-left-width: 5px;
+  border-radius: 10px;
+  background: #fff8e1;
+  color: #5c4400;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.pa-aids__example strong { letter-spacing: 0.08em; font-size: 0.75rem; }
+.pa-aids__example span { flex: 1 1 320px; }
+.pa-aids__example button {
+  padding: 6px 12px;
+  border: 1px solid #c79a00;
+  border-radius: 8px;
+  background: #fff;
+  color: #5c4400;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pa-aids__count { margin-left: auto; color: #5b6b80; font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pa-aids__count.is-near { color: #b26a00; }
+.pa-aids__count.is-over { color: #c62828; }
+
+.pa-aids__toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
+.pa-aids__toolbar button {
+  padding: 9px 14px;
+  border: 1px solid #127aa8;
+  border-radius: 10px;
+  background: #fff;
+  color: #0b5f86;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pa-aids__toolbar button.is-primary { background: #127aa8; color: #fff; }
+.pa-aids__toolbar button:disabled { opacity: 0.5; cursor: not-allowed; }
+.pa-aids__badge {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff1c2;
+  color: #7a5a00;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  vertical-align: middle;
+}
+
+/* ---- Modal ---------------------------------------------------------------- */
+.pa-aids__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(7, 20, 38, 0.66);
+}
+.pa-aids__modal {
+  display: flex;
+  flex-direction: column;
+  width: min(1320px, 100%);
+  height: min(94vh, 100%);
+  overflow: hidden;
+  border-radius: 16px;
+  background: #eef3f8;
+  box-shadow: 0 30px 80px rgba(2, 8, 18, 0.45);
+  outline: none;
+}
+.pa-aids__modal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #d6e0ea;
+  background: #fff;
+}
+.pa-aids__modal-head h2 { margin: 2px 0 0; color: #071a35; font-size: 1.15rem; }
+.pa-aids__modal-kicker { margin: 0; color: #127aa8; font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.12em; }
+.pa-aids__modal-note { margin: 6px 0 0; max-width: 70ch; color: #5b6b80; font-size: 0.8125rem; }
+.pa-aids__modal-tools { display: flex; align-items: center; gap: 10px; }
+.pa-aids__devices { display: inline-flex; padding: 3px; border-radius: 10px; background: #e3eaf2; }
+.pa-aids__devices button {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #33475b;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pa-aids__devices button[aria-pressed="true"] { background: #fff; color: #071a35; box-shadow: 0 1px 4px rgba(7, 26, 53, 0.15); }
+.pa-aids__close {
+  padding: 8px 14px;
+  border: 1px solid #c3d0dd;
+  border-radius: 10px;
+  background: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pa-aids__stage { flex: 1; overflow: auto; padding: 22px; }
+.pa-aids__frame {
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid #cfdae5;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(7, 26, 53, 0.1);
+}
+.pa-aids__frame--phone { border-width: 10px; border-color: #0b1626; border-radius: 30px; }
+.pa-aids__modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid #d6e0ea;
+  background: #fff;
+}
+.pa-aids__modal-actions button {
+  padding: 10px 18px;
+  border: 1px solid #c3d0dd;
+  border-radius: 10px;
+  background: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pa-aids__modal-actions button.is-primary { border-color: #127aa8; background: #127aa8; color: #fff; }
+.pa-aids__modal-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+@media (max-width: 640px) {
+  .pa-aids__backdrop { padding: 0; }
+  .pa-aids__modal { height: 100vh; border-radius: 0; }
+  .pa-aids__stage { padding: 12px; }
+}

@@ -3,6 +3,40 @@ import {
   getLegalDocument,
   saveLegalDocument,
 } from "../../../services/legalManagementService";
+import { CharCount, PreviewModal } from "../Common/EditorAids";
+import { isExampleText } from "../../../utils/exampleContent";
+
+const MAX_TOTAL = 60000; // same as the backend (legalDocuments.controller.js)
+
+/* Same formatting as the public legal page (website LegalDocumentView):
+   a blank line starts a new paragraph; a paragraph whose lines all start
+   with "• " is a bullet list; other line breaks join into one paragraph. */
+function LegalBody({ text, fallback }) {
+  const blocks = String(text || "").split(/\n\s*\n/).map((block) => block.trim()).filter(Boolean);
+  if (!blocks.length) return <p className="pa-legal-editor__placeholder">{fallback}</p>;
+  return blocks.map((block, index) => {
+    const lines = block.split("\n").map((line) => line.trim()).filter(Boolean);
+    if (lines.every((line) => line.startsWith("• "))) return <ul key={index}>{lines.map((line, i) => <li key={i}>{line.slice(2)}</li>)}</ul>;
+    return <p key={index}>{lines.join(" ")}</p>;
+  });
+}
+
+function LegalPagePreview({ form, status }) {
+  return (
+    <article className="pa-legal-preview">
+      <p className="pa-legal-preview__kicker">PROJENIUS · LEGAL</p>
+      <h1>{form.title || "Untitled document"}</h1>
+      <p className="pa-legal-preview__date">{status}</p>
+      <LegalBody text={form.introduction} fallback="Introduction preview" />
+      {form.sections.map((section, index) => (
+        <section key={`preview-${index}`}>
+          <h2>{index + 1}. {section.heading || "Untitled section"}</h2>
+          <LegalBody text={section.body} fallback="Section content preview" />
+        </section>
+      ))}
+    </article>
+  );
+}
 
 const DOCUMENT_LABELS = {
   terms: "Terms & Conditions",
@@ -21,6 +55,11 @@ function editableShape(item) {
       order,
     })),
   };
+}
+
+function totalLength(form) {
+  return form.title.length + form.introduction.length
+    + form.sections.reduce((sum, section) => sum + section.heading.length + section.body.length, 0);
 }
 
 function formatDate(value) {
@@ -70,6 +109,7 @@ export default function LegalManagement({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   const dirty = useMemo(() => (
     Boolean(form && original && JSON.stringify(form) !== JSON.stringify(original))
@@ -210,7 +250,20 @@ export default function LegalManagement({
       );
       return;
     }
+    if (isExampleText(form.title) || form.sections.some((section) => isExampleText(section.heading))) {
+      setError("Replace the “EXAMPLE –” text with the real wording before saving: saving publishes this page.");
+      return;
+    }
+    if (totalLength(form) > MAX_TOTAL) {
+      setError(`The whole page is ${totalLength(form).toLocaleString("en-IN")} characters; the limit is ${MAX_TOTAL.toLocaleString("en-IN")}. Shorten some sections.`);
+      return;
+    }
+    setError("");
+    setReviewOpen(true);
+  }
 
+  async function publishReviewed() {
+    if (!canEdit || saving || !form) return;
     setSaving(true);
     setError("");
     setNotice("");
@@ -231,6 +284,7 @@ export default function LegalManagement({
       setLastUpdated(result.item.lastUpdated || null);
       setIsProvisional(false);
       setIsDraft(false);
+      setReviewOpen(false);
       setNotice(result.unchanged
         ? "No changes to save. The published content and date are unchanged."
         : "Saved successfully. The public legal page now shows this version.");
@@ -282,7 +336,7 @@ export default function LegalManagement({
               form="pa-legal-editor-form"
               disabled={documentLoading || saving || (!dirty && !isProvisional)}
             >
-              {saving ? "Saving…" : isProvisional ? "Save and publish" : "Save changes"}
+              {saving ? "Saving…" : "Review & publish"}
             </button>
           )}
         </div>
@@ -310,7 +364,7 @@ export default function LegalManagement({
             onSubmit={submit}
           >
             <label>
-              Page title
+              <span className="pa-legal-editor__label-row">Page title <CharCount value={currentForm.title} max={160} /></span>
               <input
                 value={currentForm.title}
                 maxLength={160}
@@ -319,7 +373,7 @@ export default function LegalManagement({
               />
             </label>
             <label>
-              Introduction
+              <span className="pa-legal-editor__label-row">Introduction <CharCount value={currentForm.introduction} max={4000} /></span>
               <textarea
                 value={currentForm.introduction}
                 maxLength={4000}
@@ -330,7 +384,7 @@ export default function LegalManagement({
             </label>
 
             <div className="pa-legal-editor__section-heading">
-              <h3>Ordered sections</h3>
+              <h3>Ordered sections <small className="pa-legal-editor__total">Whole page: <span className={`pa-aids__count${totalLength(currentForm) > MAX_TOTAL ? " is-over" : ""}`}>{totalLength(currentForm).toLocaleString("en-IN")}/{MAX_TOTAL.toLocaleString("en-IN")}</span> · {currentForm.sections.length}/20 sections</small></h3>
               {canEdit && (
                 <button
                   type="button"
@@ -357,7 +411,7 @@ export default function LegalManagement({
               >
                 <legend>Section {index + 1}</legend>
                 <label>
-                  Heading
+                  <span className="pa-legal-editor__label-row">Heading <CharCount value={section.heading} max={160} /></span>
                   <input
                     value={section.heading}
                     maxLength={160}
@@ -369,7 +423,7 @@ export default function LegalManagement({
                   />
                 </label>
                 <label>
-                  Body
+                  <span className="pa-legal-editor__label-row">Body <CharCount value={section.body} max={5000} /></span>
                   <textarea
                     value={section.body}
                     maxLength={5000}
@@ -380,6 +434,7 @@ export default function LegalManagement({
                       event.target.value,
                     )}
                   />
+                  <small>Leave a blank line between paragraphs. For a bullet list, start each line with “• ”.</small>
                 </label>
                 {canEdit && (
                   <div className="pa-legal-editor__section-actions">
@@ -415,17 +470,24 @@ export default function LegalManagement({
             aria-label="Unsaved legal document preview"
           >
             <h3>Preview</h3>
-            <h4>{currentForm.title || "Untitled document"}</h4>
-            <p className="pa-legal-editor__preview-date">{previewStatus}</p>
-            <p>{currentForm.introduction}</p>
-            {currentForm.sections.map((section, index) => (
-              <section key={`preview-${index}`}>
-                <h5>{index + 1}. {section.heading || "Untitled section"}</h5>
-                <p>{section.body || "Section content preview"}</p>
-              </section>
-            ))}
+            <LegalPagePreview form={currentForm} status={previewStatus} />
           </aside>
         </div>
+      )}
+
+      {reviewOpen && currentForm && (
+        <PreviewModal
+          title={`Review before publishing: ${DOCUMENT_LABELS[documentKey] || "Legal document"}`}
+          note="This is exactly how the public page will read. Publishing replaces the live page and its “last updated” date right away."
+          onClose={() => setReviewOpen(false)}
+          actions={<>
+            <button type="button" onClick={() => setReviewOpen(false)} disabled={saving}>Keep editing</button>
+            <button type="button" className="is-primary" onClick={publishReviewed} disabled={saving}>{saving ? "Publishing…" : "Publish this version"}</button>
+          </>}
+        >
+          {currentError && <p className="pa-legal-editor__error" role="alert">{currentError}</p>}
+          <LegalPagePreview form={currentForm} status="Will show today’s date once published" />
+        </PreviewModal>
       )}
 
       {!canEdit && !documentLoading && currentForm && (

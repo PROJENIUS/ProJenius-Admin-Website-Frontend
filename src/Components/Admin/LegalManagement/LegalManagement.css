@@ -226,3 +226,18 @@
     flex: 1;
   }
 }
+
+/* Counters next to labels, formatting hint, whole-page total. */
+.pa-legal-editor__label-row { display: flex; align-items: baseline; gap: 8px; }
+.pa-legal-editor__total { margin-left: 8px; color: #5b6b80; font-size: 0.75rem; font-weight: 600; }
+.pa-legal-editor__section small { display: block; margin-top: 4px; color: #5b6b80; font-size: 0.75rem; }
+.pa-legal-editor__placeholder { color: #94a3b8; font-style: italic; }
+
+/* Preview laid out like the public legal page. */
+.pa-legal-preview { padding: clamp(18px, 3vw, 40px); color: #1e293b; line-height: 1.7; }
+.pa-legal-preview__kicker { margin: 0; color: #127aa8; font-size: 0.6875rem; font-weight: 800; letter-spacing: 0.12em; }
+.pa-legal-preview h1 { margin: 6px 0 4px; color: #071a35; font-size: clamp(1.5rem, 2.4vw, 2.1rem); line-height: 1.2; }
+.pa-legal-preview__date { margin: 0 0 18px; color: #64748b; font-size: 0.8125rem; }
+.pa-legal-preview h2 { margin: 26px 0 8px; color: #071a35; font-size: 1.1rem; }
+.pa-legal-preview p { margin: 0 0 12px; overflow-wrap: anywhere; }
+.pa-legal-preview ul { margin: 0 0 12px; padding-left: 20px; }

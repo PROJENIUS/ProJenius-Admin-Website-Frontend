@@ -24,7 +24,8 @@ test("legal editors use the existing permission-gated admin workspace", async ()
   assert.match(workspace, /canEdit=\{hasPermission\(admin, "legal:documents:edit"\)\}/);
   assert.match(editor, /beforeunload/);
   assert.match(editor, /window\.confirm\([\s\S]*?Remove this section/);
-  assert.match(editor, /Save and publish/);
+  assert.match(editor, /Review & publish/);
+  assert.match(editor, /Publish this version/);
   assert.match(editor, /Reload saved version/);
   assert.match(editor, /aria-label="Unsaved legal document preview"/);
 
