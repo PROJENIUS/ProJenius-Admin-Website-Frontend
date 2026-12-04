@@ -15,15 +15,63 @@ const MAX_TOTAL = 1000000;
 /* Same formatting as the public legal page (website LegalDocumentView):
    a blank line starts a new paragraph; a paragraph whose lines all start
    with "• " is a bullet list; other line breaks join into one paragraph. */
+/* **bold** → <strong>; an unclosed "**" is left as typed (same as the website). */
+function renderInline(text, keyPrefix) {
+  return String(text || "").split(/(\*\*[^*\n]+?\*\*)/g).map((piece, index) => (
+    /^\*\*[^*\n]+\*\*$/.test(piece) ? <strong key={`${keyPrefix}-${index}`}>{piece.slice(2, -2)}</strong> : piece
+  ));
+}
+
+const BULLET = /^(?:•|-)\s+/;
+
 function LegalBody({ text, fallback }) {
   const blocks = String(text || "").split(/\n\s*\n/).map((block) => block.trim()).filter(Boolean);
   if (!blocks.length) return <p className="pa-legal-editor__placeholder">{fallback}</p>;
   return blocks.map((block, index) => {
     const lines = block.split("\n").map((line) => line.trim()).filter(Boolean);
-    if (lines.every((line) => line.startsWith("• "))) return <ul key={index}>{lines.map((line, i) => <li key={i}>{line.slice(2)}</li>)}</ul>;
-    return <p key={index}>{lines.join(" ")}</p>;
+    if (lines.every((line) => BULLET.test(line))) return <ul key={index}>{lines.map((line, i) => <li key={i}>{renderInline(line.replace(BULLET, ""), `${index}-${i}`)}</li>)}</ul>;
+    return <p key={index}>{renderInline(lines.join(" "), index)}</p>;
   });
 }
+
+/* Wrap the selected words in **…** (or insert a placeholder to type over). */
+function makeBold(textarea, value, onChange) {
+  if (!textarea) return;
+  const start = textarea.selectionStart ?? value.length;
+  const end = textarea.selectionEnd ?? value.length;
+  const selected = value.slice(start, end);
+  const inner = selected || "bold text";
+  const next = `${value.slice(0, start)}**${inner}**${value.slice(end)}`;
+  onChange(next);
+  window.requestAnimationFrame(() => {
+    textarea.focus();
+    textarea.setSelectionRange(start + 2, start + 2 + inner.length);
+  });
+}
+
+function BoldButton({ targetId, value, onChange, disabled }) {
+  return (
+    <button
+      type="button"
+      className="pa-legal-editor__bold"
+      disabled={disabled}
+      title="Make the selected words bold (Ctrl+B)"
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={() => makeBold(document.getElementById(targetId), value, onChange)}
+    >
+      <strong>B</strong> Bold
+    </button>
+  );
+}
+
+const boldShortcut = (value, onChange) => (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "b") {
+    event.preventDefault();
+    makeBold(event.currentTarget, value, onChange);
+  }
+};
+
+const FORMAT_HINT = "Blank line = new paragraph. Bullet list: start each line with “• ” or “- ”. Bold: select words and press B (or Ctrl+B), or type **words**.";
 
 function LegalPagePreview({ form, status }) {
   return (
@@ -377,14 +425,17 @@ export default function LegalManagement({
               />
             </label>
             <label>
-              <span className="pa-legal-editor__label-row">Introduction <CharCount value={currentForm.introduction} max={LIMITS.introduction} /></span>
+              <span className="pa-legal-editor__label-row">Introduction <BoldButton targetId="pa-legal-intro" value={currentForm.introduction} onChange={(next) => updateField("introduction", next)} disabled={!canEdit || documentLoading || saving} /> <CharCount value={currentForm.introduction} max={LIMITS.introduction} /></span>
               <textarea
+                id="pa-legal-intro"
+                onKeyDown={boldShortcut(currentForm.introduction, (next) => updateField("introduction", next))}
                 value={currentForm.introduction}
                 maxLength={LIMITS.introduction}
                 rows={4}
                 disabled={!canEdit || documentLoading || saving}
                 onChange={(event) => updateField("introduction", event.target.value)}
               />
+              <small>{FORMAT_HINT}</small>
             </label>
 
             <div className="pa-legal-editor__section-heading">
@@ -427,8 +478,10 @@ export default function LegalManagement({
                   />
                 </label>
                 <label>
-                  <span className="pa-legal-editor__label-row">Body <CharCount value={section.body} max={LIMITS.body} /></span>
+                  <span className="pa-legal-editor__label-row">Body <BoldButton targetId={`pa-legal-body-${index}`} value={section.body} onChange={(next) => updateSection(index, "body", next)} disabled={!canEdit || saving} /> <CharCount value={section.body} max={LIMITS.body} /></span>
                   <textarea
+                    id={`pa-legal-body-${index}`}
+                    onKeyDown={boldShortcut(section.body, (next) => updateSection(index, "body", next))}
                     value={section.body}
                     maxLength={LIMITS.body}
                     rows={6}
@@ -438,7 +491,7 @@ export default function LegalManagement({
                       event.target.value,
                     )}
                   />
-                  <small>Leave a blank line between paragraphs. For a bullet list, start each line with “• ”.</small>
+                  <small>{FORMAT_HINT}</small>
                 </label>
                 {canEdit && (
                   <div className="pa-legal-editor__section-actions">

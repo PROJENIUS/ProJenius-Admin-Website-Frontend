@@ -64,3 +64,13 @@ test("legal editor limits match the backend's single limits file", async () => {
   }
   assert.match(backend, new RegExp(`totalCharacters: ${editor.match(/const MAX_TOTAL = (\d+);/)[1]},`));
 });
+
+test("legal editor offers bold (button, Ctrl+B, **text**) and previews it like the website", async () => {
+  const editor = await readSource("../src/Components/Admin/LegalManagement/LegalManagement.jsx");
+  assert.match(editor, /function makeBold\(/);
+  assert.match(editor, /<BoldButton targetId="pa-legal-intro"/);
+  assert.match(editor, /targetId=\{`pa-legal-body-\$\{index\}`\}/);
+  assert.match(editor, /event\.key\.toLowerCase\(\) === "b"/);
+  assert.match(editor, /<strong key=/);
+  assert.doesNotMatch(editor, /dangerouslySetInnerHTML/);
+});

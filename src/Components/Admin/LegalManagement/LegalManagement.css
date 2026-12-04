@@ -245,3 +245,24 @@
 /* Legal text justified, like the public legal pages. */
 .pa-legal-preview p,
 .pa-legal-preview li { text-align: justify; text-justify: inter-word; hyphens: auto; }
+
+/* Bold button next to the text boxes, and bold in the preview. */
+.pa-legal-editor__bold {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  padding: 3px 10px;
+  border: 1px solid #b9dcec;
+  border-radius: 7px;
+  background: #f1f9fd;
+  color: #0b5f86;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pa-legal-editor__bold strong { font-size: 0.85rem; }
+.pa-legal-editor__bold:hover:not(:disabled) { background: #dff3fb; }
+.pa-legal-editor__bold:disabled { opacity: 0.5; cursor: not-allowed; }
+.pa-legal-preview strong { color: #071a35; font-weight: 750; }
+.pa-legal-editor__form label > small { display: block; margin-top: 4px; color: #5b6b80; font-size: 0.75rem; line-height: 1.45; }
