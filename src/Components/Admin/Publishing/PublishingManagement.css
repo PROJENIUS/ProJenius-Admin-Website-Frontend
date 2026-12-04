@@ -23,3 +23,9 @@
 .pa-publishing__draft { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #fff4e0; border: 1px solid #f3d39b; color: #6b3a00; font-weight: 600; }
 .pa-publishing__draft span { flex: 1; min-width: 220px; }
 .pa-publishing__draft button { min-height: 34px; padding: 0 12px; border: 1px solid #e3b866; border-radius: 8px; background: #fff; color: #6b3a00; font: inherit; font-weight: 800; cursor: pointer; }
+
+/* Save draft / Publish now row */
+.pa-publishing__actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pa-publishing__form .pa-publishing__actions button.is-primary{background:#15803d}
+.pa-publishing__form .pa-publishing__actions button[type="button"]:not(.is-primary){background:#e2e8f0;color:#0f172a}
+.pa-publishing__actions-note{grid-column:1/-1;margin-top:-6px;color:#64748b}
