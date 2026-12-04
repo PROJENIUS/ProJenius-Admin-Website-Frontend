@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { SESSION_EXPIRED_MESSAGE, isSessionExpired, useDraftAutosave } from "../../../utils/draftAutosave.js";
 import {
   getLegalDocument,
   saveLegalDocument,
@@ -181,6 +182,15 @@ export default function LegalManagement({
     onDirtyChange(dirty);
   }, [dirty, onDirtyChange]);
 
+  // Unsaved edits are kept on this device, so a sign-in timeout loses nothing.
+  const { savedDraft, clearDraft } = useDraftAutosave(`pa-legal-draft:${documentKey}`, form, dirty);
+  const draftDiffers = Boolean(savedDraft?.value && form && !dirty && JSON.stringify(savedDraft.value) !== JSON.stringify(form));
+  function restoreDraft() {
+    setForm(savedDraft.value);
+    setError("");
+    setNotice("Your unsaved changes are restored. Review and publish them to keep them.");
+  }
+
   useEffect(() => {
     let active = true;
 
@@ -347,11 +357,13 @@ export default function LegalManagement({
       setIsProvisional(false);
       setIsDraft(false);
       setReviewOpen(false);
+      clearDraft();
       setNotice(result.unchanged
         ? "No changes to save. The published content and date are unchanged."
         : "Saved successfully. The public legal page now shows this version.");
     } catch (requestError) {
-      setError(requestError.message);
+      if (isSessionExpired(requestError)) setReviewOpen(false);
+      setError(isSessionExpired(requestError) ? SESSION_EXPIRED_MESSAGE : requestError.message);
     } finally {
       setSaving(false);
     }
@@ -411,6 +423,13 @@ export default function LegalManagement({
         {statusMessage}
       </p>
       {documentLoading && <p role="status">Loading saved legal content…</p>}
+      {!documentLoading && draftDiffers && (
+        <div className="pa-legal-editor__draft" role="status">
+          <span>You have unsaved changes to this page from {new Date(savedDraft.at).toLocaleString("en-IN")}.</span>
+          <button type="button" onClick={restoreDraft}>Restore draft</button>
+          <button type="button" onClick={clearDraft}>Discard</button>
+        </div>
+      )}
       {currentError && (
         <p className="pa-legal-editor__error" role="alert">{currentError}</p>
       )}

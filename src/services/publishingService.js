@@ -10,7 +10,7 @@ async function request(path, { method = "GET", body, csrf = false, idempotencyKe
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
   const response = await fetch(adminApiUrl(`/api${path}`, API), { method, credentials: "include", cache: "no-store", headers, ...(body ? { body: body instanceof FormData ? body : JSON.stringify(body) } : {}) });
   const data = await (response.headers.get("content-type")?.includes("json") ? response.json() : response.blob());
-  if (!response.ok) throw new Error(data?.error || "The publishing request could not be completed.");
+  if (!response.ok) throw Object.assign(new Error(data?.error || "The publishing request could not be completed."), { status: response.status });
   return data;
 }
 const queryString = (values = {}) => { const query = new URLSearchParams(); for (const [key, value] of Object.entries(values)) if (value !== "" && value !== undefined && value !== null) query.set(key, String(value)); return query.toString() ? `?${query}` : ""; };

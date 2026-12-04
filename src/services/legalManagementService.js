@@ -31,8 +31,9 @@ async function request(key, { method = "GET", body } = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(
-      data.error || "The legal document request could not be completed.",
+    throw Object.assign(
+      new Error(data.error || "The legal document request could not be completed."),
+      { status: response.status },
     );
   }
 

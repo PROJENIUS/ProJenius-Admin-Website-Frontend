@@ -18,3 +18,8 @@
 
 /* Full preview pop-up: the same three previews, given room to breathe. */
 .pa-publishing__full-preview { display: grid; gap: 20px; padding: 18px; }
+
+/* Unsaved-article restore banner (draft kept on this device) */
+.pa-publishing__draft { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #fff4e0; border: 1px solid #f3d39b; color: #6b3a00; font-weight: 600; }
+.pa-publishing__draft span { flex: 1; min-width: 220px; }
+.pa-publishing__draft button { min-height: 34px; padding: 0 12px; border: 1px solid #e3b866; border-radius: 8px; background: #fff; color: #6b3a00; font: inherit; font-weight: 800; cursor: pointer; }
