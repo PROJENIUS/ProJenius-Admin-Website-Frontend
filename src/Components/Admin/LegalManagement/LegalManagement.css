@@ -266,3 +266,13 @@
 .pa-legal-editor__bold:disabled { opacity: 0.5; cursor: not-allowed; }
 .pa-legal-preview strong { color: #071a35; font-weight: 750; }
 .pa-legal-editor__form label > small { display: block; margin-top: 4px; color: #5b6b80; font-size: 0.75rem; line-height: 1.45; }
+.pa-legal-preview__subhead {
+  margin: 18px 0 8px;
+  padding: 8px 12px;
+  border-left: 4px solid #20c8f5;
+  border-radius: 0 8px 8px 0;
+  background: #f2fafd;
+  color: #102846;
+  font-size: 1rem;
+}
+.pa-legal-preview__subhead span { color: #0b77a3; margin-right: 4px; }

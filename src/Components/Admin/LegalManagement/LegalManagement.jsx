@@ -23,14 +23,24 @@ function renderInline(text, keyPrefix) {
 }
 
 const BULLET = /^(?:•|-)\s+/;
+/* Same rules as the website (ProJenius-Official-Website-Frontend
+   src/Components/Legal/legalText.jsx). */
+const SUBHEADING = /^(\d+(?:\.\d+)+)\.?\s+(.{2,140}?[^.])$/;
+const HASH_HEADING = /^#{2,4}\s+()(.{2,140})$/;
+const LETTERED = /^(\(?(?:[a-z]|[ivx]{1,4})[.)])\s+([^:*]{2,80}):\s+([\s\S]+)$/;
 
 function LegalBody({ text, fallback }) {
   const blocks = String(text || "").split(/\n\s*\n/).map((block) => block.trim()).filter(Boolean);
   if (!blocks.length) return <p className="pa-legal-editor__placeholder">{fallback}</p>;
   return blocks.map((block, index) => {
     const lines = block.split("\n").map((line) => line.trim()).filter(Boolean);
+    const sub = lines.length === 1 && (lines[0].match(SUBHEADING) || lines[0].match(HASH_HEADING));
+    if (sub) return <h3 key={index} className="pa-legal-preview__subhead">{sub[1] && <span>{sub[1]}</span>} {renderInline(sub[2], index)}</h3>;
     if (lines.every((line) => BULLET.test(line))) return <ul key={index}>{lines.map((line, i) => <li key={i}>{renderInline(line.replace(BULLET, ""), `${index}-${i}`)}</li>)}</ul>;
-    return <p key={index}>{renderInline(lines.join(" "), index)}</p>;
+    const paragraph = lines.join(" ");
+    const lettered = paragraph.match(LETTERED);
+    if (lettered) return <p key={index}><strong>{lettered[1]} {lettered[2]}:</strong> {renderInline(lettered[3], index)}</p>;
+    return <p key={index}>{renderInline(paragraph, index)}</p>;
   });
 }
 
@@ -71,7 +81,7 @@ const boldShortcut = (value, onChange) => (event) => {
   }
 };
 
-const FORMAT_HINT = "Blank line = new paragraph. Bullet list: start each line with “• ” or “- ”. Bold: select words and press B (or Ctrl+B), or type **words**.";
+const FORMAT_HINT = "Blank line = new paragraph. Sub-heading: a line on its own like “3.1 Title”. Bullet list: start each line with “• ” or “- ”. “a. Label: text” shows the label in bold. Bold: select words and press B (or Ctrl+B), or type **words**.";
 
 function LegalPagePreview({ form, status }) {
   return (
