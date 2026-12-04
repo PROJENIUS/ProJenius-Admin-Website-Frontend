@@ -10,7 +10,7 @@
 ========================================================= */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getPageHero, heroPreviewUrl, listPageHeroes, pageHeroMediaUrl, PUBLIC_SITE_ORIGIN, resetPageHero, savePageHero, uploadPageHeroImage } from "../../../services/pageHeroService";
+import { getPageHero, heroPreviewUrl, listPageHeroes, pageHeroMediaUrl, PUBLIC_SITE_ORIGIN, PUBLIC_SITE_ORIGINS, resetPageHero, savePageHero, uploadPageHeroImage } from "../../../services/pageHeroService";
 import { tidy } from "../../../utils/homeHeroForm";
 import { fromDefaults, heroProblems, imageSizeProblem, toPayload, uploadedImages, withDefaultImages } from "../../../utils/pageHeroForm";
 import useFitScale from "../../../utils/useFitScale";
@@ -163,6 +163,7 @@ export default function PageHeroesManagement({ canEdit, canViewPages = true, can
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState({ tone: "", text: "" });
   const iframeRef = useRef(null);
+  const frameOriginRef = useRef("");
   const blobs = useRef(new Map());
   const localUrls = useRef(new Map());
   const filledRef = useRef(false);
@@ -204,7 +205,8 @@ export default function PageHeroesManagement({ canEdit, canViewPages = true, can
   /* Messages from the preview frame (the website). */
   useEffect(() => {
     const onMessage = (event) => {
-      if (event.origin !== PUBLIC_SITE_ORIGIN || event.source !== iframeRef.current?.contentWindow) return;
+      if (!PUBLIC_SITE_ORIGINS.has(event.origin) || event.source !== iframeRef.current?.contentWindow) return;
+      frameOriginRef.current = event.origin;
       if (event.data?.type !== "pj-hero-preview-ready" || event.data.key !== activeKey || !data) return;
       const siteDefaults = event.data.defaults || {};
       setDefaults(siteDefaults);
@@ -232,7 +234,7 @@ export default function PageHeroesManagement({ canEdit, canViewPages = true, can
       }
       if (blobs.current.has(image.mediaId)) images[image.mediaId] = blobs.current.get(image.mediaId);
     }
-    frame.postMessage({ type: "pj-hero-draft", key: activeKey, values: toPayload(fields, values), images }, PUBLIC_SITE_ORIGIN);
+    frame.postMessage({ type: "pj-hero-draft", key: activeKey, values: toPayload(fields, values), images }, frameOriginRef.current || PUBLIC_SITE_ORIGIN);
   }, [activeKey, fields, values]);
 
   useEffect(() => {
