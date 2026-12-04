@@ -241,3 +241,7 @@
 .pa-legal-preview h2 { margin: 26px 0 8px; color: #071a35; font-size: 1.1rem; }
 .pa-legal-preview p { margin: 0 0 12px; overflow-wrap: anywhere; }
 .pa-legal-preview ul { margin: 0 0 12px; padding-left: 20px; }
+
+/* Legal text justified, like the public legal pages. */
+.pa-legal-preview p,
+.pa-legal-preview li { text-align: justify; text-justify: inter-word; hyphens: auto; }

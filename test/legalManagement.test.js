@@ -51,3 +51,16 @@ test("legal admin client uses the authenticated API and CSRF for updates", async
   assert.match(service, /method,\s*credentials/);
   assert.match(service, /method: "PUT"/);
 });
+
+test("legal editor limits match the backend's single limits file", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const editor = await readFile(new URL("../src/Components/Admin/LegalManagement/LegalManagement.jsx", import.meta.url), "utf8");
+  const backend = await readFile(new URL("../../projenius-backend/src/modules/legal/legalDocument.limits.js", import.meta.url), "utf8").catch(() => null);
+  const editorLimits = Object.fromEntries([...editor.match(/const LIMITS = \{([^}]*)\}/)[1].matchAll(/(\w+): (\d+)/g)].map((m) => [m[1], Number(m[2])]));
+  assert.ok(editorLimits.maxSections >= 22, "room for the 22-section Terms & Conditions");
+  if (!backend) return; // website-only checkout: nothing to compare
+  for (const [key, value] of Object.entries(editorLimits)) {
+    assert.match(backend, new RegExp(`${key}: ${value},`), `${key} differs from the backend`);
+  }
+  assert.match(backend, new RegExp(`totalCharacters: ${editor.match(/const MAX_TOTAL = (\d+);/)[1]},`));
+});

@@ -6,7 +6,11 @@ import {
 import { CharCount, PreviewModal } from "../Common/EditorAids";
 import { isExampleText } from "../../../utils/exampleContent";
 
-const MAX_TOTAL = 60000; // same as the backend (legalDocuments.controller.js)
+/* Same numbers as the backend (projenius-backend
+   src/modules/legal/legalDocument.limits.js). Generous: these pages protect
+   ProJenius and grow with every new service. */
+const LIMITS = { title: 200, introduction: 20000, heading: 300, body: 30000, maxSections: 100 };
+const MAX_TOTAL = 1000000;
 
 /* Same formatting as the public legal page (website LegalDocumentView):
    a blank line starts a new paragraph; a paragraph whose lines all start
@@ -364,19 +368,19 @@ export default function LegalManagement({
             onSubmit={submit}
           >
             <label>
-              <span className="pa-legal-editor__label-row">Page title <CharCount value={currentForm.title} max={160} /></span>
+              <span className="pa-legal-editor__label-row">Page title <CharCount value={currentForm.title} max={LIMITS.title} /></span>
               <input
                 value={currentForm.title}
-                maxLength={160}
+                maxLength={LIMITS.title}
                 disabled={!canEdit || documentLoading || saving}
                 onChange={(event) => updateField("title", event.target.value)}
               />
             </label>
             <label>
-              <span className="pa-legal-editor__label-row">Introduction <CharCount value={currentForm.introduction} max={4000} /></span>
+              <span className="pa-legal-editor__label-row">Introduction <CharCount value={currentForm.introduction} max={LIMITS.introduction} /></span>
               <textarea
                 value={currentForm.introduction}
-                maxLength={4000}
+                maxLength={LIMITS.introduction}
                 rows={4}
                 disabled={!canEdit || documentLoading || saving}
                 onChange={(event) => updateField("introduction", event.target.value)}
@@ -384,11 +388,11 @@ export default function LegalManagement({
             </label>
 
             <div className="pa-legal-editor__section-heading">
-              <h3>Ordered sections <small className="pa-legal-editor__total">Whole page: <span className={`pa-aids__count${totalLength(currentForm) > MAX_TOTAL ? " is-over" : ""}`}>{totalLength(currentForm).toLocaleString("en-IN")}/{MAX_TOTAL.toLocaleString("en-IN")}</span> · {currentForm.sections.length}/20 sections</small></h3>
+              <h3>Ordered sections <small className="pa-legal-editor__total">Whole page: <span className={`pa-aids__count${totalLength(currentForm) > MAX_TOTAL ? " is-over" : ""}`}>{totalLength(currentForm).toLocaleString("en-IN")}/{MAX_TOTAL.toLocaleString("en-IN")}</span> · {currentForm.sections.length}/{LIMITS.maxSections} sections</small></h3>
               {canEdit && (
                 <button
                   type="button"
-                  disabled={currentForm.sections.length >= 20 || saving}
+                  disabled={currentForm.sections.length >= LIMITS.maxSections || saving}
                   onClick={() => updateField("sections", [
                     ...currentForm.sections,
                     {
@@ -411,10 +415,10 @@ export default function LegalManagement({
               >
                 <legend>Section {index + 1}</legend>
                 <label>
-                  <span className="pa-legal-editor__label-row">Heading <CharCount value={section.heading} max={160} /></span>
+                  <span className="pa-legal-editor__label-row">Heading <CharCount value={section.heading} max={LIMITS.heading} /></span>
                   <input
                     value={section.heading}
-                    maxLength={160}
+                    maxLength={LIMITS.heading}
                     onChange={(event) => updateSection(
                       index,
                       "heading",
@@ -423,10 +427,10 @@ export default function LegalManagement({
                   />
                 </label>
                 <label>
-                  <span className="pa-legal-editor__label-row">Body <CharCount value={section.body} max={5000} /></span>
+                  <span className="pa-legal-editor__label-row">Body <CharCount value={section.body} max={LIMITS.body} /></span>
                   <textarea
                     value={section.body}
-                    maxLength={5000}
+                    maxLength={LIMITS.body}
                     rows={6}
                     onChange={(event) => updateSection(
                       index,
