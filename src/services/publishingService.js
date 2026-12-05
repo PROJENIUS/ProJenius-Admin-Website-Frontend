@@ -20,6 +20,8 @@ export const saveArticle = (item) => request("/admin/articles", { method: "POST"
 export const updateArticle = (id, item) => request(`/admin/articles/${encodeURIComponent(id)}`, { method: "PATCH", body: item, csrf: true });
 export const deleteArticle = (id) => request(`/admin/articles/${encodeURIComponent(id)}`, { method: "DELETE", csrf: true });
 export const publishArticle = (id) => request(`/admin/articles/${encodeURIComponent(id)}/publish`, { method: "POST", body: {}, csrf: true });
+/* Home page "Highlights & Updates" order: keys "article:<id>" / "builtin:<id>"; [] resets to newest first. */
+export const saveHomeHighlightsOrder = (order) => request("/admin/home-highlights", { method: "PUT", body: { order }, csrf: true });
 export const changeArticleState = (id, action, scheduledAt, timezone) => request(`/admin/articles/${encodeURIComponent(id)}/state`, { method: "PATCH", body: { action, scheduledAt, timezone }, csrf: true });
 const pendingManualKeys = new Map();
 export const articleAnnouncement = async (id) => { if (!window.confirm("Send this article to confirmed newsletter subscribers? This creates a new campaign.")) throw new Error("Campaign was not sent."); const key = pendingManualKeys.get(id) || crypto.randomUUID(); pendingManualKeys.set(id, key); const result = await request(`/admin/articles/${encodeURIComponent(id)}/announce`, { method: "POST", body: { confirm: true }, csrf: true, idempotencyKey: key }); pendingManualKeys.delete(id); return result; };

@@ -1,14 +1,17 @@
 /* =========================================================
-   HOME PAGE HIGHLIGHTS — WHAT VISITORS SEE NOW
-   The exact order of the home page "Highlights & Updates" row:
-   the newest 10 published articles (from the public News API,
-   the same call the website makes), then the four built-in cards
-   that are part of the website. Keep in step with the website's
-   HighlightsAndUpdates.jsx and homeUpdates.js (EXPLORE_FALLBACK).
+   HOME PAGE HIGHLIGHTS — ORDER (what visitors see, and in which order)
+
+   Shows the home page "Highlights & Updates" row exactly as the website
+   shows it: card 1 opens first, four cards are on screen at a time.
+   Publishers can drag cards (or use the arrows) and save the order; the
+   website follows it. A newly published article always opens the row.
+   Keep in step with the website's homeUpdates.js (arrangeHomeCards,
+   EXPLORE_FALLBACK) and the backend's publishing/homeHighlights.js.
 ========================================================= */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { adminApiUrl, normalizeAdminApiBase } from "../../../utils/apiUrl.js";
+import { saveHomeHighlightsOrder } from "../../../services/publishingService";
 import milestonesImg from "../../../assets/homeHighlights/HighlightsAndUpdates_1.webp";
 import coursesImg from "../../../assets/homeHighlights/HighlightsAndUpdates_2.webp";
 import workshopsImg from "../../../assets/homeHighlights/HighlightsAndUpdates_3.webp";
@@ -16,12 +19,13 @@ import startupImg from "../../../assets/homeHighlights/HighlightsAndUpdates_4.we
 
 const API = normalizeAdminApiBase(import.meta.env.VITE_ADMIN_API_URL?.trim(), import.meta.env.DEV);
 const LIMIT = 10;
+const ON_SCREEN = 4;
 
 const BUILT_IN = [
-  { id: "explore-news", title: "Company Milestones & Innovation Updates", category: "Milestones", image: milestonesImg, link: "/news-insights" },
-  { id: "explore-courses", title: "Industry Technology Courses", category: "Learning", image: coursesImg, link: "/services/courses" },
-  { id: "explore-workshops", title: "Institutional Workshops", category: "Workshops", image: workshopsImg, link: "/workshop" },
-  { id: "explore-startup", title: "Startup & Venture Support", category: "Innovation", image: startupImg, link: "/startup-and-innovation" },
+  { key: "builtin:explore-news", title: "Company Milestones & Innovation Updates", category: "Milestones", image: milestonesImg },
+  { key: "builtin:explore-courses", title: "Industry Technology Courses", category: "Learning", image: coursesImg },
+  { key: "builtin:explore-workshops", title: "Institutional Workshops", category: "Workshops", image: workshopsImg },
+  { key: "builtin:explore-startup", title: "Startup & Venture Support", category: "Innovation", image: startupImg },
 ];
 
 function coverUrl(item) {
@@ -32,58 +36,147 @@ function coverUrl(item) {
 }
 
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
+const usable = (item) => item?.title && ["news", "blog"].includes(item.contentType);
 
-/* version: anything that changes after a publish, unpublish or delete, so the row reloads. */
-export default function HomeHighlightsQueue({ version }) {
-  const [state, setState] = useState({ status: "loading", articles: [] });
+/* The row from the server: { cards, order, custom }. Falls back to
+   "newest articles, then built-in cards" if the backend has no order yet. */
+async function loadRow(signal) {
+  const ordered = await fetch(adminApiUrl("/api/home-highlights", API), { signal, cache: "no-store", headers: { Accept: "application/json" } });
+  let articles; let layout = null; let custom = false;
+  if (ordered.ok) {
+    const body = await ordered.json();
+    articles = (body.items || []).filter(usable);
+    layout = Array.isArray(body.layout) ? body.layout : null;
+    custom = Boolean(body.custom);
+  } else {
+    const response = await fetch(`${adminApiUrl("/api/news", API)}?page=1&limit=${LIMIT}`, { signal, cache: "no-store", headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error("unavailable");
+    articles = ((await response.json()).items || []).filter(usable).slice(0, LIMIT);
+  }
+  const cards = [
+    ...articles.map((item) => ({ key: item.key || `article:${item._id}`, kind: "article", title: item.title, category: item.category || (item.contentType === "blog" ? "Insight" : "News"), image: coverUrl(item), date: formatDate(item.publishedAt) })),
+    ...BUILT_IN.map((card) => ({ ...card, kind: "built-in", date: "" })),
+  ];
+  const byKey = new Map(cards.map((card) => [card.key, card]));
+  const order = layout ? layout.filter((key) => byKey.has(key)) : cards.map((card) => card.key);
+  for (const card of cards) if (!order.includes(card.key)) order.push(card.key);
+  return { byKey, order, custom };
+}
+
+const move = (list, from, to) => {
+  if (to < 0 || to >= list.length || from === to) return list;
+  const next = [...list];
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+};
+
+/* version: changes after a publish, unpublish or delete, so the row reloads.
+   onPositions(map): article id → place in the row (1-based), for the article list.
+   onMessage(text): shows the result in the page's pop-up. */
+export default function HomeHighlightsQueue({ version, canReorder = false, onPositions, onMessage }) {
+  const [state, setState] = useState({ status: "loading", byKey: new Map(), saved: [], custom: false });
+  const [order, setOrder] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [reload, setReload] = useState(0);
+  const dragFrom = useRef(null);
+  const [dragOver, setDragOver] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(`${adminApiUrl("/api/news", API)}?page=1&limit=${LIMIT}`, { signal: controller.signal, cache: "no-store", headers: { Accept: "application/json" } })
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("unavailable"))))
-      .then((body) => setState({
-        status: "ready",
-        articles: (body.items || []).filter((item) => item?.title && ["news", "blog"].includes(item.contentType)).slice(0, LIMIT),
-      }))
-      .catch((error) => { if (error.name !== "AbortError") setState({ status: "error", articles: [] }); });
+    loadRow(controller.signal)
+      .then(({ byKey, order: current, custom }) => { setState({ status: "ready", byKey, saved: current, custom }); setOrder(current); })
+      .catch((error) => { if (error.name !== "AbortError") { const byKey = new Map(BUILT_IN.map((card) => [card.key, { ...card, kind: "built-in", date: "" }])); setState({ status: "error", byKey, saved: [...byKey.keys()], custom: false }); setOrder([...byKey.keys()]); } });
     return () => controller.abort();
-  }, [version]);
+  }, [version, reload]);
 
-  const cards = [
-    ...state.articles.map((item) => ({ key: item._id || item.slug, kind: "article", title: item.title, category: item.category || (item.contentType === "blog" ? "Insight" : "News"), image: coverUrl(item), date: formatDate(item.publishedAt) })),
-    ...BUILT_IN.map((card) => ({ key: card.id, kind: "built-in", title: card.title, category: card.category, image: card.image, date: "" })),
-  ];
+  const shown = state.status === "ready" ? order : state.saved;
+  useEffect(() => {
+    if (!onPositions || state.status !== "ready") return;
+    const map = {};
+    state.saved.forEach((key, index) => { if (key.startsWith("article:")) map[key.slice(8)] = index + 1; });
+    onPositions(map);
+  }, [state.saved, state.status, onPositions]);
+
+  const dirty = useMemo(() => order.join("|") !== state.saved.join("|"), [order, state.saved]);
+  const editable = canReorder && state.status === "ready";
+
+  async function save(next) {
+    setSaving(true);
+    try {
+      const result = await saveHomeHighlightsOrder(next);
+      onMessage?.(result.message || "Home page order saved.");
+      setReload((value) => value + 1);
+    } catch (error) {
+      onMessage?.(error.status === 404 ? "Could not save the order: the server is still updating. Try again in a few minutes." : `Could not save the order: ${error.message}`);
+    } finally { setSaving(false); }
+  }
+
+  function reset() {
+    if (!window.confirm("Go back to the automatic order: newest articles first, then the 4 built-in cards?")) return;
+    save([]);
+  }
 
   return (
     <section className="pa-hq" aria-labelledby="pa-hq-title">
       <header className="pa-hq__head">
         <div>
           <p className="pa-hq__eyebrow">HOME PAGE · HIGHLIGHTS &amp; UPDATES</p>
-          <h3 id="pa-hq-title">What visitors see now <span>{cards.length} cards</span></h3>
+          <h3 id="pa-hq-title">
+            What visitors see, in order <span>{shown.length} cards</span>
+            <em className={state.custom ? "is-custom" : ""}>{state.custom ? "Your order" : "Automatic: newest first"}</em>
+          </h3>
           <p className="pa-hq__note">
-            Your newest {LIMIT} published articles come first, then the 4 built-in cards, which always stay.
-            Four cards show at a time and the row moves one card every 5 seconds.
+            <strong>1</strong> opens first. Four cards are on screen at a time and the row moves one card every 5 seconds.
+            {canReorder ? " Drag a card, or use the arrows, then press Save order." : ""} A newly published article always goes to number 1.
           </p>
         </div>
       </header>
       {state.status === "loading" && <p className="pa-hq__status">Loading the home page row…</p>}
       {state.status === "error" && <p className="pa-hq__status pa-hq__status--error">Could not load the published articles. The built-in cards are shown below.</p>}
       <ol className="pa-hq__list">
-        {cards.map((card, index) => (
-          <li key={card.key} className={`pa-hq__card pa-hq__card--${card.kind}`}>
-            <span className="pa-hq__num">{String(index + 1).padStart(2, "0")}</span>
-            <span className="pa-hq__thumb">{card.image ? <img src={card.image} alt="" loading="lazy" /> : <span>No cover</span>}</span>
-            <span className="pa-hq__text">
-              <strong>{card.title}</strong>
-              <small>
-                <span className={`pa-hq__tag pa-hq__tag--${card.kind}`}>{card.kind === "article" ? "Article" : "Built-in"}</span>
-                {card.category}{card.date && ` · ${card.date}`}
-              </small>
-            </span>
-          </li>
-        ))}
+        {shown.map((key, index) => {
+          const card = state.byKey.get(key);
+          if (!card) return null;
+          return (
+            <li
+              key={key}
+              className={`pa-hq__card pa-hq__card--${card.kind}${index < ON_SCREEN ? " is-first" : ""}${dragOver === index ? " is-drop" : ""}${editable ? " is-draggable" : ""}`}
+              draggable={editable}
+              onDragStart={(event) => { dragFrom.current = index; event.dataTransfer.effectAllowed = "move"; }}
+              onDragOver={(event) => { if (dragFrom.current === null) return; event.preventDefault(); setDragOver(index); }}
+              onDragLeave={() => setDragOver((current) => (current === index ? null : current))}
+              onDrop={(event) => { event.preventDefault(); const from = dragFrom.current; dragFrom.current = null; setDragOver(null); if (from !== null) setOrder((list) => move(list, from, index)); }}
+              onDragEnd={() => { dragFrom.current = null; setDragOver(null); }}
+            >
+              <span className="pa-hq__num" aria-label={`Position ${index + 1}`}>{index + 1}</span>
+              <span className="pa-hq__thumb">{card.image ? <img src={card.image} alt="" loading="lazy" draggable="false" /> : <span>No cover</span>}</span>
+              <span className="pa-hq__text">
+                <strong title={card.title}>{card.title}</strong>
+                <small>
+                  <span className={`pa-hq__tag pa-hq__tag--${card.kind}`}>{card.kind === "article" ? "Article" : "Built-in"}</span>
+                  {card.category}{card.date && ` · ${card.date}`}
+                </small>
+              </span>
+              {editable && (
+                <span className="pa-hq__move">
+                  <button type="button" disabled={saving || index === 0} onClick={() => setOrder((list) => move(list, index, index - 1))} aria-label={`Move “${card.title}” earlier`} title="Move earlier">◀</button>
+                  <button type="button" disabled={saving || index === shown.length - 1} onClick={() => setOrder((list) => move(list, index, index + 1))} aria-label={`Move “${card.title}” later`} title="Move later">▶</button>
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ol>
-      <p className="pa-hq__foot">Built-in cards are part of the website design; to change them, ask the developer. Articles appear here as soon as they are published, and leave when unpublished, archived or deleted.</p>
+      {editable && (
+        <div className="pa-hq__actions">
+          {dirty && <span className="pa-hq__unsaved">Order changed, not saved yet</span>}
+          {dirty && <button type="button" className="pa-hq__secondary" disabled={saving} onClick={() => setOrder(state.saved)}>Undo changes</button>}
+          {state.custom && !dirty && <button type="button" className="pa-hq__secondary" disabled={saving} onClick={reset}>Reset to newest first</button>}
+          <button type="button" className="pa-hq__primary" disabled={saving || !dirty} onClick={() => save(order)}>{saving ? "Saving…" : "Save order"}</button>
+        </div>
+      )}
+      <p className="pa-hq__foot">Highlighted cards (1–{ON_SCREEN}) are on screen when the page opens. Built-in cards are part of the website design; to change their text or photo, ask the developer. Articles leave the row when unpublished, archived or deleted.</p>
     </section>
   );
 }
