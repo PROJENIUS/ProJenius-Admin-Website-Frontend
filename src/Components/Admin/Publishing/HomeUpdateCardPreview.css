@@ -45,3 +45,7 @@
 .pa-hcard__icon { width: 36px; height: 36px; border: 1px solid rgba(32, 200, 245, 0.3); border-radius: 50%; background: rgba(11, 35, 64, 0.85); }
 .pa-hcard__vertical { max-height: 240px; overflow: hidden; font-size: 15.2px; font-weight: 600; letter-spacing: 0.04em; text-overflow: ellipsis; white-space: nowrap; writing-mode: vertical-rl; transform: rotate(180deg); }
 .pa-hcard--placeholder .pa-hcard__vertical { color: rgba(255, 255, 255, 0.45); }
+
+/* Open card: the whole cover over a blurred copy, as on the website. */
+.pa-hcard__bg--blur { filter: blur(14px) brightness(0.5); transform: scale(1.15); }
+.pa-hcard__full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }

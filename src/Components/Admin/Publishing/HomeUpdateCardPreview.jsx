@@ -25,7 +25,7 @@ function Arrow() {
 function OpenCard({ post, number }) {
   return (
     <div className="pa-hcard pa-hcard--open">
-      {post.imageUrl ? <img className="pa-hcard__bg" src={post.imageUrl} alt="" crossOrigin={post.imageCrossOrigin} /> : <div className="pa-hcard__bg pa-hcard__bg--empty">Cover image</div>}
+      {post.imageUrl ? <><img className="pa-hcard__bg pa-hcard__bg--blur" src={post.imageUrl} alt="" crossOrigin={post.imageCrossOrigin} /><img className="pa-hcard__full" src={post.imageUrl} alt="" crossOrigin={post.imageCrossOrigin} /></> : <div className="pa-hcard__bg pa-hcard__bg--empty">Cover image</div>}
       <div className="pa-hcard__overlay pa-hcard__overlay--open" />
       <div className="pa-hcard__open">
         <div className="pa-hcard__top">

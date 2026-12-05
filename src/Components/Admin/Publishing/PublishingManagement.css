@@ -29,3 +29,24 @@
 .pa-publishing__form .pa-publishing__actions button.is-primary{background:#15803d}
 .pa-publishing__form .pa-publishing__actions button[type="button"]:not(.is-primary){background:#e2e8f0;color:#0f172a}
 .pa-publishing__actions-note{grid-column:1/-1;margin-top:-6px;color:#64748b}
+/* Article content editor: toolbar + textarea, and the preview of bold, highlight and facts */
+.pa-publishing__body-field{display:grid;gap:6px;color:#334155;font-weight:600}
+.pa-body-editor{display:grid;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;background:#fff}
+.pa-body-editor:focus-within{border-color:#16a6cf;box-shadow:0 0 0 3px rgba(22,166,207,.15)}
+.pa-body-editor__toolbar{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border-bottom:1px solid #e2e8f0;background:#f6f9fc}
+.pa-publishing__form .pa-body-editor__tool{min-width:36px;padding:6px 12px;border:1px solid #cbd7e4;border-radius:6px;background:#fff;color:#17324f;font:inherit;font-size:.85rem;font-weight:650;cursor:pointer}
+.pa-publishing__form .pa-body-editor__tool:hover{background:#edf7ff;border-color:#16a6cf}
+.pa-publishing__form .pa-body-editor__tool--bold{font-weight:900}
+.pa-publishing__form .pa-body-editor__tool--mark{background:#fff0a3;border-color:#e8d36a;color:#3a2e00}
+.pa-publishing .pa-body-editor textarea{border:0;border-radius:0;min-height:260px;resize:vertical;line-height:1.6}
+.pa-publishing .pa-body-editor textarea:focus{outline:none}
+.pa-publishing__live-body strong{color:#0b1a2e;font-weight:750;background:linear-gradient(transparent 62%,rgba(32,200,245,.3) 62%)}
+.pa-publishing__live-body mark{background:#fff0a3;color:#3a2e00;padding:0 4px;border-radius:4px}
+.pa-publishing__live-body ul,.pa-publishing__live-body ol{margin:8px 0;padding-left:1.3em}
+.pa-publishing__facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+.pa-publishing__facts>div{padding:8px 10px;border:1px solid #cfeaf7;border-radius:10px;background:#eef8fd}
+.pa-publishing__facts dt{color:#0478a8;font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.pa-publishing__facts dd{margin:2px 0 0;color:#0b1a2e;font-weight:650}
+.pa-publishing__facts strong{background:none}
+.pa-publishing__fact-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.pa-publishing__fact-tags span{padding:2px 8px;border:1px solid #b9e1f4;border-radius:999px;background:#fff;font-size:.78rem}
