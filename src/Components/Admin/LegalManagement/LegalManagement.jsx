@@ -4,7 +4,16 @@ import {
   getLegalDocument,
   saveLegalDocument,
 } from "../../../services/legalManagementService";
-import { CharCount, PreviewModal } from "../Common/EditorAids";
+import { CharCount, FormattingNote, PreviewModal } from "../Common/EditorAids";
+/* Shown at the top of the page: how the section text is formatted. */
+const FORMAT_TIPS = [
+  { keys: "B Bold or Ctrl+B", text: "makes the selected words bold (or type **words**)." },
+  { keys: "Blank line", text: "starts a new paragraph." },
+  { keys: "• or -", text: "at the start of each line makes a bullet list." },
+  { keys: "3.1 Title", text: "a line on its own like this becomes a sub-heading." },
+  { keys: "a. Label: text", text: "shows the label in bold." },
+  { keys: "Preview", text: "panel shows the page as visitors will see it while you type." },
+];
 import { isExampleText } from "../../../utils/exampleContent";
 
 /* Same numbers as the backend (projenius-backend
@@ -415,6 +424,8 @@ export default function LegalManagement({
           )}
         </div>
       </header>
+
+      <FormattingNote title="How to format the text" items={FORMAT_TIPS} />
 
       <p className={isProvisional
         ? "pa-legal-editor__provisional"

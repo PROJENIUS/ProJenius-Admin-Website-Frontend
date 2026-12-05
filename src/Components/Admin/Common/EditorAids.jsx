@@ -9,6 +9,23 @@ import "./EditorAids.css";
    - CharCount: "42/70" next to a field label, amber near the limit, red over.
    ============================================================================= */
 
+/* "How to format text" note at the top of pages whose editor has formatting
+   buttons. items: [{ keys: "B or Ctrl+B", text: "makes the selected words bold." }] */
+export function FormattingNote({ title = "How to format text", items }) {
+  return (
+    <aside className="pa-aids__format-note" role="note" aria-label={title}>
+      <strong className="pa-aids__format-note-title">{title}</strong>
+      <ul>
+        {items.map((item) => (
+          <li key={item.keys || item.text}>
+            {item.keys && <span className="pa-aids__format-note-keys">{item.keys}</span>} {item.text}
+          </li>
+        ))}
+      </ul>
+    </aside>
+  );
+}
+
 export function ExampleBanner({ onClear }) {
   return (
     <div className="pa-aids__example" role="note">
