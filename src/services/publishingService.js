@@ -18,6 +18,7 @@ export const listArticles = (filters = {}) => request(`/admin/articles${queryStr
 export const getArticle = (id) => request(`/admin/articles/${encodeURIComponent(id)}`);
 export const saveArticle = (item) => request("/admin/articles", { method: "POST", body: item, csrf: true });
 export const updateArticle = (id, item) => request(`/admin/articles/${encodeURIComponent(id)}`, { method: "PATCH", body: item, csrf: true });
+export const deleteArticle = (id) => request(`/admin/articles/${encodeURIComponent(id)}`, { method: "DELETE", csrf: true });
 export const publishArticle = (id) => request(`/admin/articles/${encodeURIComponent(id)}/publish`, { method: "POST", body: {}, csrf: true });
 export const changeArticleState = (id, action, scheduledAt, timezone) => request(`/admin/articles/${encodeURIComponent(id)}/state`, { method: "PATCH", body: { action, scheduledAt, timezone }, csrf: true });
 const pendingManualKeys = new Map();

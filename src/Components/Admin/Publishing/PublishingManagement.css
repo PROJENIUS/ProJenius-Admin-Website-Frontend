@@ -50,3 +50,5 @@
 .pa-publishing__facts strong{background:none}
 .pa-publishing__fact-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
 .pa-publishing__fact-tags span{padding:2px 8px;border:1px solid #b9e1f4;border-radius:999px;background:#fff;font-size:.78rem}
+/* Delete (Super Admin): red outline so it is not mistaken for the blue actions */
+.pa-publishing__list button.pa-publishing__delete{background:#fff;color:#b42318;border:1.5px solid #b42318}.pa-publishing__list button.pa-publishing__delete:hover:not(:disabled){background:#fff1f1}
