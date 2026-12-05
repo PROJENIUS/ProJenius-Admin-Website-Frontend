@@ -15,6 +15,7 @@ import NewsletterManagement from "../Publishing/NewsletterManagement";
 import PublishingManagement from "../Publishing/PublishingManagement";
 import LearnerReviewsManagement from "../LearnerReviews/LearnerReviewsManagement";
 import { getAdminBadges } from "../../../services/courseManagementService";
+import SessionGuard from "../SessionGuard/SessionGuard";
 
 const COURSE_PERMISSIONS = [
   "courses:list",
@@ -320,6 +321,7 @@ export default function AdminWorkspace({ admin, onLogout }) {
 
         <main className="pa-admin-main">{renderActivePage()}</main>
       </div>
+      <SessionGuard admin={admin} onSignOut={onLogout} />
     </>
   );
 }

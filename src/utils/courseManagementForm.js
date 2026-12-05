@@ -55,6 +55,8 @@ export function buildCoursePayload(form, { canManageSchedule = false, creating =
     ...Object.fromEntries(allowedFields.filter((key) => form[key] !== undefined).map((key) => [key, form[key]])),
     ...(instructor ? { instructor } : {}),
     priceMinor: Number(form.priceMinor),
+    // A count typed or filled as text ("24") is sent as a number; empty means not set.
+    ...(allowedFields.includes("sessionCount") && form.sessionCount !== undefined ? { sessionCount: form.sessionCount === "" || form.sessionCount === null ? null : Number(form.sessionCount) } : {}),
     learningOutcomes: form.learningOutcomesText !== undefined ? lines(form.learningOutcomesText) : form.learningOutcomes || [],
     skills: form.skillsText !== undefined ? lines(form.skillsText) : form.skills || [],
     tools: form.toolsText !== undefined ? lines(form.toolsText) : form.tools || [],

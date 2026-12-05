@@ -1,0 +1,13 @@
+.pa-session-guard { position: fixed; inset: 0; z-index: 5000; display: grid; place-items: center; padding: 20px; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(3px); }
+.pa-session-guard__box { display: grid; gap: 14px; width: min(440px, 100%); padding: 26px; border-radius: 14px; background: #fff; box-shadow: 0 30px 70px rgba(15, 23, 42, 0.35); font-family: inherit; }
+.pa-session-guard__box h2 { margin: 0; font-size: 1.3rem; color: #0f172a; }
+.pa-session-guard__box > p { margin: 0; color: #475569; line-height: 1.55; font-size: 0.95rem; }
+.pa-session-guard__box label { display: grid; gap: 6px; color: #334155; font-weight: 600; font-size: 0.92rem; }
+.pa-session-guard__box input[type="email"], .pa-session-guard__box input[type="password"] { padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+.pa-session-guard__box input[readonly] { background: #f1f5f9; color: #475569; }
+.pa-session-guard__remember { display: flex !important; align-items: center; gap: 8px; font-weight: 500 !important; }
+.pa-session-guard__error { margin: 0; padding: 10px 12px; border-radius: 8px; background: #fef2f2; color: #b91c1c; font-size: 0.9rem; }
+.pa-session-guard__actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.pa-session-guard__actions button { padding: 10px 16px; border: 0; border-radius: 8px; background: #e2e8f0; color: #0f172a; font: inherit; font-weight: 700; cursor: pointer; }
+.pa-session-guard__actions button.is-primary { background: #0a347f; color: #fff; }
+.pa-session-guard__actions button:disabled { opacity: 0.6; cursor: wait; }

@@ -43,7 +43,7 @@ export const EXAMPLE_COURSE = {
   duration: "8 weeks",
   deliveryMode: "online",
   sessionLength: "2 hours",
-  sessionCount: "24",
+  sessionCount: 24,
   audience: "College students and freshers who want to build real websites.",
   highlights: ["Live classes with mentors", "Build 3 portfolio projects", "Certificate on completion"],
   learningOutcomes: ["Build responsive pages with HTML and CSS", "Write interactive features in JavaScript", "Create a React front end", "Connect a Node.js API to a database"],
