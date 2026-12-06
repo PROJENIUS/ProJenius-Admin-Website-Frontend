@@ -6,6 +6,7 @@ import {
   updateLearnerReview,
 } from "../../../services/learnerReviewService";
 import "./LearnerReviewsManagement.css";
+import StatusToast from "../Common/StatusToast";
 
 /* =============================================================================
    COURSE REVIEWS — Admin → Management → Course Reviews
@@ -137,7 +138,7 @@ export default function LearnerReviewsManagement({ canEdit }) {
       </header>
 
       {error && <p className="pa-lr__error" role="alert">{error}</p>}
-      {notice && <p className="pa-lr__notice" role="status">{notice}</p>}
+      {notice && <p className="pa-lr__notice" role="status">{notice}</p>}{(error || notice) && <StatusToast key={error || notice} message={error || notice} tone={error ? "problem" : "done"} onClose={() => { setNotice(""); setError(""); }} />}
       {!canEdit && <p className="pa-lr__muted">You can view reviews. Ask a Super Admin for edit access to change them.</p>}
 
       {editingId !== null && (

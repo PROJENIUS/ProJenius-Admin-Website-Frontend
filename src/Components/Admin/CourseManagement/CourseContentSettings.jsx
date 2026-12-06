@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { deleteCommonCourseFaq, listCommonCourseFaqs, saveCommonCourseFaq } from "../../../services/courseManagementService";
+import StatusToast from "../Common/StatusToast";
 
 export default function CourseContentSettings({ canEdit, onNavigate }) {
   const [tab, setTab] = useState("faqs");
@@ -40,7 +41,7 @@ export default function CourseContentSettings({ canEdit, onNavigate }) {
 
   return <section className="pa-course-content">
     <header><h2>Course content settings</h2><p>Manage shared course FAQs. Course terms are managed with the other legal documents.</p></header>
-    {error && <p className="pa-course__message is-error" role="alert">{error}</p>}{notice && <p className="pa-course__message" role="status">{notice}</p>}
+    {error && <p className="pa-course__message is-error" role="alert">{error}</p>}{notice && <p className="pa-course__message" role="status">{notice}</p>}{(error || notice) && <StatusToast key={error || notice} message={error || notice} tone={error ? "problem" : "done"} onClose={() => { setNotice(""); setError(""); }} />}
     <nav className="pa-course-content__tabs" aria-label="Course content settings"><button type="button" aria-pressed={tab === "faqs"} onClick={() => setTab("faqs")}>Common FAQs</button><button type="button" aria-pressed={tab === "policy"} onClick={() => setTab("policy")}>Terms &amp; Conditions</button></nav>
     {tab === "faqs" ? <div className="pa-course-content__layout">
       <div className="pa-course__panel"><h3>Shared FAQs</h3>{faqs.map((faq) => <article className="pa-course-content__faq" key={faq._id}><div><strong>{faq.question}</strong><p>{faq.answer}</p><small>{faq.published ? "Published" : "Draft"} · order {faq.order}</small></div><div className="pa-course__actions"><button type="button" disabled={!canEdit || busy} onClick={() => { setEditingFaq(faq._id); setFaqForm({ question: faq.question, answer: faq.answer, order: faq.order, published: faq.published }); }}>Edit</button><button type="button" disabled={!canEdit || busy} onClick={() => removeFaq(faq._id)}>Delete</button></div></article>)}</div>

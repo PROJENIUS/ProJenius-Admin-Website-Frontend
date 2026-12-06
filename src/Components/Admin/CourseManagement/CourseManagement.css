@@ -170,3 +170,33 @@
 .pa-course__draft { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #fff4e0; border: 1px solid #f3d39b; color: #6b3a00; font-weight: 600; }
 .pa-course__draft span { flex: 1; min-width: 220px; }
 .pa-course__draft button { min-height: 34px; padding: 0 12px; border: 1px solid #e3b866; border-radius: 8px; background: #fff; color: #6b3a00; font: inherit; font-weight: 800; cursor: pointer; }
+/* What a section still needs, under its status in the left list */
+.pa-course-editor__missing{display:block;margin-top:4px;color:#9a3412;font-size:.72rem;font-weight:600;line-height:1.35;text-align:left}
+/* Topics / practical activities: one compact line each */
+.pa-course__items h4{display:flex;align-items:center;gap:8px}
+.pa-course__items h4 small{padding:1px 8px;border-radius:999px;background:#e2e8f0;color:#334155;font-size:.72rem}
+.pa-course__item-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto auto;align-items:center;gap:6px;margin:0 0 6px}
+.pa-course__item-num{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#e8f2fb;color:#0a347f;font-size:.75rem;font-weight:800}
+.pa-course__item-row input{min-width:0;padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:14px}
+.pa-course__item-row input:focus{outline:none;border-color:#16a6cf;box-shadow:0 0 0 3px rgba(22,166,207,.15)}
+.pa-course .pa-course__item-btn{width:32px;height:32px;padding:0;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#0a347f;font-size:.9rem;cursor:pointer}
+.pa-course .pa-course__item-btn:hover:not(:disabled){background:#0a347f;color:#fff}
+.pa-course .pa-course__item-btn:disabled{opacity:.35;cursor:default}
+.pa-course .pa-course__item-btn.is-remove{color:#b42318}
+.pa-course .pa-course__item-btn.is-remove:hover{background:#b42318;color:#fff;border-color:#b42318}
+.pa-course .pa-course__item-add{margin:2px 0 10px 34px}
+/* "Continue a saved draft" strip above the editor */
+.pa-course__continue{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;padding:12px 14px;border:1px solid #f5c26b;border-left:5px solid #d97706;border-radius:10px;background:#fffbeb;color:#78350f}
+.pa-course__continue button{padding:6px 12px;border:1px solid #92400e;border-radius:999px;background:#fff;color:#92400e;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
+.pa-course__continue button:hover{background:#92400e;color:#fff}
+/* Course list: status pills */
+.pa-course__row-tags{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.pa-course__pill{padding:2px 10px;border-radius:999px;background:#64748b;color:#fff;font-size:.72rem;font-weight:800;text-transform:capitalize}
+.pa-course__pill.is-published{background:#16a34a}
+.pa-course__pill.is-draft{background:#d97706}
+.pa-course__pill.is-scheduled{background:#2563eb}
+.pa-course__pill.is-archived{background:#94a3b8}
+.pa-course__pill.is-open{background:#0a347f}
+/* Overview editor inside the course form */
+.pa-course-editor__field .pa-body-editor{margin-top:6px}
+@media(max-width:640px){.pa-course__item-row{grid-template-columns:24px minmax(0,1fr) auto auto auto}.pa-course .pa-course__item-add{margin-left:0}}

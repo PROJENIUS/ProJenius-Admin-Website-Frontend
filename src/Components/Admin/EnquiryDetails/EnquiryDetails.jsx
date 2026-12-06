@@ -8,6 +8,7 @@ import {
 } from "../../../services/adminContactService";
 import "./EnquiryDetails.css";
 import { hasPermission } from "../../../utils/adminAccess";
+import StatusToast from "../Common/StatusToast";
 
 const regularStatuses = ["new", "in_progress", "resolved", "closed"];
 const careerStatuses = ["new", "reviewing", "shortlisted", "rejected", "hired"];
@@ -164,7 +165,7 @@ export default function EnquiryDetails({ admin, kind, record, onClose, onUpdated
                   </button>
                 )}
               </div>
-              {notice && <p className="pa-contact-detail__notice" role="status">{notice}</p>}
+              {notice && <p className="pa-contact-detail__notice" role="status">{notice}</p>}{(error || notice) && <StatusToast key={error || notice} message={error || notice} tone={error ? "problem" : "done"} onClose={() => { setNotice(""); setError(""); }} />}
             </div>
 
             <dl className="pa-contact-detail__meta">

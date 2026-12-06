@@ -13,6 +13,7 @@ import {
 } from "../../../services/guidanceService";
 import "./CareerGuidanceManagement.css";
 import { deepLinkSearch } from "../../../utils/deepLink";
+import StatusToast from "../Common/StatusToast";
 
 const inr = (minor) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format((minor || 0) / 100);
 const when = (v) => v ? new Date(v).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—";
@@ -104,7 +105,7 @@ export default function CareerGuidanceManagement({ admin }) {
       </header>
 
       {error && <p className="pcg-msg is-error" role="alert">{error}</p>}
-      {notice && <p className="pcg-msg" role="status">{notice}</p>}
+      {notice && <p className="pcg-msg" role="status">{notice}</p>}{(error || notice) && <StatusToast key={error || notice} message={error || notice} tone={error ? "problem" : "done"} onClose={() => { setNotice(""); setError(""); }} />}
 
       <div className="pcg-tiles">{tiles.map(([label, value, tone]) => <article key={label} className={tone}><span>{label}</span><strong>{value}</strong></article>)}</div>
 

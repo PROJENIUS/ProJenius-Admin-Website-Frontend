@@ -4,18 +4,22 @@
    scrolled. Green for done, red for a problem. Closes itself.
 ========================================================= */
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import "./StatusToast.css";
 
 const PROBLEM = /fill in|can[’']t|cannot|could not|couldn[’']t|failed|error|not published|expired|invalid|must|denied|not allowed|too |unavailable|choose up to|only /i;
 
-export default function StatusToast({ message, onClose }) {
-  const problem = PROBLEM.test(message);
+/* tone: "done" or "problem" when the caller knows; otherwise guessed from the words. */
+export default function StatusToast({ message, onClose, tone }) {
+  const problem = tone ? tone === "problem" : PROBLEM.test(message);
 
+  // The latest close handler, so page re-renders never restart the timer.
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; }, [onClose]);
   useEffect(() => {
-    const timer = window.setTimeout(onClose, problem ? 10000 : 6000);
+    const timer = window.setTimeout(() => close.current?.(), problem ? 10000 : 6000);
     return () => window.clearTimeout(timer);
-  }, [message, problem, onClose]);
+  }, [message, problem]);
 
   return (
     <div className={`pa-toast ${problem ? "pa-toast--problem" : "pa-toast--done"}`} role={problem ? "alert" : "status"}>

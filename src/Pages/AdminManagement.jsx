@@ -16,6 +16,7 @@ import { createRequestSequence } from "../utils/requestSequence";
 import { DEFAULT_REGULAR_ADMIN_PERMISSIONS, PERMISSION_MODULES } from "../utils/permissionOptions";
 
 import useLiveSearch from "../utils/useLiveSearch";
+import StatusToast from "../Components/Admin/Common/StatusToast";
 /* =========================================================
    USERS & ACTIVITY — Super Admin only.
    Users: the Super Admin creates Admin / Staff accounts and
@@ -236,7 +237,7 @@ export default function AdminManagement() {
       </nav>
 
       {error && <p className="pa-admin-management__feedback pa-admin-management__feedback--error" role="alert">{error}</p>}
-      {notice && <p className="pa-admin-management__feedback" role="status">{notice}</p>}
+      {notice && <p className="pa-admin-management__feedback" role="status">{notice}</p>}{(error || notice) && <StatusToast key={error || notice} message={error || notice} tone={error ? "problem" : "done"} onClose={() => { setNotice(""); setError(""); }} />}
 
       {tab === "users" && (
         <>

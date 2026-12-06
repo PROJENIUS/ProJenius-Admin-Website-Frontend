@@ -138,3 +138,5 @@
 .pa-course-preview__includes li { display: grid; gap: 4px; padding: 12px; border: 1px solid #cdeefa; border-radius: 10px; background: #eefaff; }
 .pa-course-preview__includes span { font-size: 13px; color: #4a5a70; }
 .is-mobile .pa-course-preview__includes { grid-template-columns: minmax(0, 1fr); }
+.pa-course-preview__rich p,.pa-course-preview__rich li{text-align:justify;hyphens:auto}
+.pa-course-preview__rich mark{padding:0 .25em;border-radius:3px;background:#fff0a3;color:#3a2e00}

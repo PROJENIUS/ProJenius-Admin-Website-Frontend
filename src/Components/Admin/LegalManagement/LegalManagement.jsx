@@ -15,6 +15,7 @@ const FORMAT_TIPS = [
   { keys: "Preview", text: "panel shows the page as visitors will see it while you type." },
 ];
 import { isExampleText } from "../../../utils/exampleContent";
+import StatusToast from "../Common/StatusToast";
 
 /* Same numbers as the backend (projenius-backend
    src/modules/legal/legalDocument.limits.js). Generous: these pages protect
@@ -447,6 +448,7 @@ export default function LegalManagement({
       {currentNotice && (
         <p className="pa-legal-editor__success" role="status">{currentNotice}</p>
       )}
+      {(currentError || currentNotice) && <StatusToast key={currentError || currentNotice} message={currentError || currentNotice} tone={currentError ? "problem" : "done"} onClose={() => { setNotice(""); setError(""); }} />}
 
       {currentForm && (
         <div className="pa-legal-editor__grid">

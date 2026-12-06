@@ -16,6 +16,7 @@ import { fromDefaults, heroProblems, imageSizeProblem, toPayload, uploadedImages
 import useFitScale from "../../../utils/useFitScale";
 import HomeHeroManagement from "../HomeHero/HomeHeroManagement";
 import "./PageHeroesManagement.css";
+import StatusToast from "../Common/StatusToast";
 
 const HOME = { key: "home", label: "Home", path: "/", home: true };
 const DEVICES = { desktop: { width: 1440, height: 900, label: "Desktop" }, mobile: { width: 390, height: 844, label: "Phone" } };
@@ -369,7 +370,7 @@ export default function PageHeroesManagement({ canEdit, canViewPages = true, can
       </header>
 
       {!canEdit && <p className="pa-page-hero__note">You can view page heroes. Ask a Super Admin for “Edit and publish page heroes” to change them.</p>}
-      {message.text && <p className={`pa-page-hero__status${message.tone ? ` is-${message.tone}` : ""}`} role="status">{message.text}</p>}
+      {message.text && <p className={`pa-page-hero__status${message.tone ? ` is-${message.tone}` : ""}`} role="status">{message.text}</p>}{message.tone && message.text && <StatusToast key={message.text} message={message.text} tone={message.tone === "bad" ? "problem" : "done"} onClose={() => setMessage({ tone: "", text: "" })} />}
       {problemCount > 0 && <p className="pa-page-hero__problems">{problemCount} field{problemCount === 1 ? "" : "s"} to fix before saving (shown in red).</p>}
 
       <div className="pa-page-hero__layout">

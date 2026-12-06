@@ -97,10 +97,19 @@ export function buildCoursePreviewModel(form, {
 
 const PREVIEW_TAGS = new Set(["P", "STRONG", "B", "EM", "I", "UL", "OL", "LI", "BR"]);
 
+/* **bold** and ==highlight== marks typed with the admin toolbar. */
+export function inlineMarks(text, keyPrefix = "mark") {
+  return String(text || "").split(/(\*\*[^*\n]+?\*\*|==[^=\n]+?==)/g).filter((part) => part !== "").map((part, index) => {
+    if (/^\*\*[^*\n]+?\*\*$/.test(part)) return createElement("strong", { key: `${keyPrefix}-b${index}` }, part.slice(2, -2));
+    if (/^==[^=\n]+?==$/.test(part)) return createElement("mark", { key: `${keyPrefix}-m${index}` }, part.slice(2, -2));
+    return part;
+  });
+}
+
 function safeNodes(nodes, keyPrefix = "rich") {
   return Array.from(nodes).map((node, index) => {
     const key = `${keyPrefix}-${index}`;
-    if (node.nodeType === Node.TEXT_NODE) return node.nodeValue;
+    if (node.nodeType === Node.TEXT_NODE) return inlineMarks(node.nodeValue, key);
     if (node.nodeType !== Node.ELEMENT_NODE) return null;
     if (["SCRIPT", "STYLE", "IFRAME", "OBJECT", "SVG"].includes(node.tagName)) return null;
     const children = safeNodes(node.childNodes, key);
@@ -116,6 +125,12 @@ export function renderSafeCourseAbout(markup) {
     return String(markup || "").replace(/<(script|style|iframe|object|svg)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "").replace(/<[^>]*>/g, " ").trim();
   }
   const parsed = new DOMParser().parseFromString(`<div>${String(markup || "")}</div>`, "text/html");
-  return safeNodes(parsed.body.firstElementChild?.childNodes || []);
+  const root = parsed.body.firstElementChild;
+  // Plain text (typed in the admin): a blank line starts a paragraph, a single line break stays.
+  if (root && [...root.childNodes].every((node) => node.nodeType === Node.TEXT_NODE)) {
+    return String(root.textContent || "").split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean)
+      .map((part, index) => createElement("p", { key: `para-${index}` }, part.split("\n").flatMap((line, lineIndex) => [lineIndex ? createElement("br", { key: `br-${index}-${lineIndex}` }) : null, ...inlineMarks(line, `p${index}-${lineIndex}`)]).filter(Boolean)));
+  }
+  return safeNodes(root?.childNodes || []);
 }
 

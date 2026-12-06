@@ -10,15 +10,18 @@ export const COURSE_EDITOR_SECTIONS = [
   { id: "faqs", number: "09", title: "FAQs", description: "Optional course-specific questions." },
 ];
 
+/* Short "missing" labels for the section list. */
+const SHORT = { title: "Course title", category: "Category", shortDescription: "Short description", duration: "Course duration", coverImage: "Course thumbnail", customBadgeLabel: "Badge label", priceMinor: "Offer price", listPriceMinor: "Original price", certificate: "Certificate choice", aboutContent: "About This Course", curriculum: "A module with a topic", learningOutcomes: "Learning outcomes", deliveryMode: "Online or Offline" };
+
 const plain = (value = "") => String(value).replace(/<[^>]*>/g, "").trim();
 const nonempty = (value) => typeof value === "string" && value.trim().length > 0;
 
 export function validateCourseForPublish(form, { image, savedCover } = {}) {
   const errors = [];
-  const add = (section, field, message, invalid = false) => errors.push({ section, field, message, invalid });
+  const add = (section, field, message, invalid = false) => errors.push({ section, field, message, invalid, short: SHORT[field] && !invalid ? SHORT[field] : undefined });
   if (!nonempty(form.category)) add("hero", "category", "Choose a category (up to 30 characters)."); else if (form.category.trim().length > 30) add("hero", "category", "Category must be 30 characters or fewer.", true);
   if (!nonempty(form.title)) add("hero", "title", "Enter a course title (up to 70 characters)."); else if (form.title.trim().length > 70) add("hero", "title", "Course title must be 70 characters or fewer.", true);
-  if (!nonempty(form.shortDescription)) add("hero", "shortDescription", "Enter a short description (up to 160 characters)."); else if (form.shortDescription.trim().length > 160) add("hero", "shortDescription", "Short description must be 160 characters or fewer.", true);
+  if (!nonempty(form.shortDescription)) add("hero", "shortDescription", "Enter a short description (up to 250 characters)."); else if (form.shortDescription.trim().length > 250) add("hero", "shortDescription", "Short description must be 250 characters or fewer.", true);
   if (!nonempty(form.duration)) add("hero", "duration", "Enter the course duration."); else if (form.duration.trim().length > 100) add("hero", "duration", "Course duration must be 100 characters or fewer.", true);
   if (!image && !savedCover?.mediaId && !savedCover?.filename) add("hero", "coverImage", "Upload a course thumbnail.");
   if (form.badgeType === "other" && !nonempty(form.customBadgeLabel)) add("hero", "customBadgeLabel", "Enter a custom badge label.");
@@ -32,7 +35,7 @@ export function validateCourseForPublish(form, { image, savedCover } = {}) {
   if (typeof form.certificate?.available !== "boolean") add("purchase", "certificate", "Choose whether a certificate is available.");
 
   const about = plain(form.aboutContent);
-  if (!about) add("about", "aboutContent", "Add meaningful About This Course content (up to 1,000 characters)."); else if (about.length > 1000) add("about", "aboutContent", "About This Course must be 1,000 characters or fewer.", true);
+  if (!about) add("about", "aboutContent", "Add meaningful About This Course content (up to 3,000 characters)."); else if (about.length > 3000) add("about", "aboutContent", "About This Course must be 3,000 characters or fewer.", true);
 
   const modules = Array.isArray(form.curriculum) ? form.curriculum : [];
   const validModule = modules.some((module) => nonempty(module.title) && [module.topics, module.practicalActivities, module.lessons].some((items) => Array.isArray(items) && items.some((item) => nonempty(item.title))));
@@ -40,7 +43,7 @@ export function validateCourseForPublish(form, { image, savedCover } = {}) {
   if (!validModule || modules.some((module) => !nonempty(module.title)) || invalidChildren) add("syllabus", "curriculum", "Add at least one titled module with a topic, practical activity or lesson; complete every module and curriculum item title.");
   if ((form.learningOutcomes || []).length === 0 && !nonempty(form.learningOutcomesText)) add("outcomes", "learningOutcomes", "Add at least one learning outcome.");
   const outcomes = form.learningOutcomesText !== undefined ? form.learningOutcomesText.split("\n").map((value) => value.trim()).filter(Boolean) : (form.learningOutcomes || []);
-  if (outcomes.some((value) => value.length > 120)) add("outcomes", "learningOutcomes", "Each learning outcome must be 120 characters or fewer.", true);
+  if (outcomes.some((value) => value.length > 200)) add("outcomes", "learningOutcomes", "Each learning outcome must be 200 characters or fewer.", true);
 
   if (!["online", "in-person"].includes(form.deliveryMode)) add("delivery", "deliveryMode", "Choose Online or Offline.");
 
@@ -60,11 +63,12 @@ export function getCourseEditorSectionStatuses(form, options) {
       const values = { reviews: form.reviews, related: form.relatedCourseIds, faqs: form.faqs }[section.id] || [];
       const invalidOptional = section.id === "reviews" ? values.some((item) => !nonempty(item.studentName) || !nonempty(item.testimonial) || !item.reviewDate || Number(item.rating) < 1 || Number(item.rating) > 5) : section.id === "faqs" ? values.some((item) => !nonempty(item.question) || !nonempty(item.answer)) : false;
       const hasIssue = invalidOptional || errors.some((error) => error.section === section.id);
-      return { ...section, status: hasIssue ? "Needs attention" : values.length ? "Complete" : "Optional" };
+      return { ...section, status: hasIssue ? "Needs attention" : values.length ? "Complete" : "Optional", missing: errors.filter((error) => error.section === section.id).map((error) => error.short || error.message) };
     }
     const missingSharedDuration = false;
     const sectionErrors = errors.filter((error) => error.section === section.id);
     const status = sectionErrors.some((error) => error.invalid) ? "Needs attention" : sectionErrors.length || missingSharedDuration ? "Incomplete" : "Complete";
-    return { ...section, status };
+    // What is still missing, so "Incomplete" always says why.
+    return { ...section, status, missing: sectionErrors.map((error) => error.short || error.message) };
   });
 }

@@ -12,6 +12,7 @@ import { blankSlide, heroProblems, imageSizeProblem, slideProblems, tidy, toSave
 import HomeHeroPreview from "./HomeHeroPreview";
 import "./HomeHeroManagement.css";
 import "./HomeHeroPreview.css";
+import StatusToast from "../Common/StatusToast";
 
 const FIELD_HELP = {
   caption: "On the large photo and for screen readers, e.g. “Learning & Development”.",
@@ -261,7 +262,7 @@ export default function HomeHeroManagement({ canEdit, onDirtyChange }) {
       </header>
 
       {readOnly && <p className="pa-hero-editor__note">You can view the Home Hero. Ask a Super Admin for the “Edit Home Hero” permission to change it.</p>}
-      {message.text && <p className={`pa-hero-editor__status${message.tone ? ` is-${message.tone}` : ""}`} role="status">{message.text}</p>}
+      {message.text && <p className={`pa-hero-editor__status${message.tone ? ` is-${message.tone}` : ""}`} role="status">{message.text}</p>}{message.tone && message.text && <StatusToast key={message.text} message={message.text} tone={message.tone === "bad" ? "problem" : "done"} onClose={() => setMessage({ tone: "", text: "" })} />}
       {problems.length > 0 && (
         <ul className="pa-hero-editor__problems" aria-label="Fix before saving">
           {problems.map((problem) => <li key={problem}>{problem}</li>)}
