@@ -31,7 +31,7 @@ export function ExampleBanner({ onClear }) {
     <div className="pa-aids__example" role="note">
       <strong>EXAMPLE CONTENT</strong>
       <span>
-        This is sample text so you can see how a finished entry looks. You can save it as a draft to practise,
+        This is sample text so you can see how a finished entry looks. You can save it as a draft to practice,
         but it can’t be published. Replace every part with your real content first.
       </span>
       {onClear && <button type="button" onClick={onClear}>Clear example</button>}

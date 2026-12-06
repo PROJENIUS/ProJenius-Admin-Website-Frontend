@@ -153,7 +153,7 @@ export default function Dashboard({ admin, onNavigate }) {
 function summaryLine(d) {
   const parts = [];
   if (d.enquiries?.new) parts.push(`${d.enquiries.new} new ${d.enquiries.new === 1 ? "enquiry" : "enquiries"}`);
-  if (d.totals.enrolledThisMonth) parts.push(`${d.totals.enrolledThisMonth} ${d.totals.enrolledThisMonth === 1 ? "enrolment" : "enrolments"} this month`);
+  if (d.totals.enrolledThisMonth) parts.push(`${d.totals.enrolledThisMonth} ${d.totals.enrolledThisMonth === 1 ? "enrollment" : "enrollments"} this month`);
   if (d.canSeeMoney && d.monthly.at(-1)?.receivedMinor) parts.push(`${inr(d.monthly.at(-1).receivedMinor)} received this month`);
   return parts.length ? `${parts.join(" · ")}.` : "No new activity yet today.";
 }
@@ -166,7 +166,7 @@ function DashboardBody({ data, go, notes }) {
     data.canSeeMoney && { key: "money", tone: "cyan", icon: I.rupee, label: "Amount received", value: data.totals.receivedMinor, format: inr, sub: `${inr(thisMonth.receivedMinor)} this month`, trend: trend(thisMonth.receivedMinor, lastMonth.receivedMinor), spark: m.map((x) => x.receivedMinor), to: "/courses" },
     data.enquiries && { key: "enq", tone: "violet", icon: I.mail, label: "Enquiries", value: data.enquiries.total, sub: `${data.enquiries.lastWeek} in the last 7 days`, trend: trend(thisMonth.enquiries, lastMonth.enquiries), spark: m.map((x) => x.enquiries || 0), to: "/enquiries" },
     data.enquiries && { key: "new", tone: "amber", icon: I.bell, label: "New, not answered", value: data.enquiries.new, sub: `${data.enquiries.inProgress} in progress · ${data.enquiries.resolved} resolved`, pulse: data.enquiries.new > 0, to: "/enquiries" },
-    { key: "enrol", tone: "green", icon: I.users, label: "Enrolments", value: data.totals.enrolled, sub: `${data.totals.enrolledThisMonth} this month`, trend: trend(thisMonth.enrolments, lastMonth.enrolments), spark: m.map((x) => x.enrolments), to: "/courses" },
+    { key: "enrol", tone: "green", icon: I.users, label: "Enrollments", value: data.totals.enrolled, sub: `${data.totals.enrolledThisMonth} this month`, trend: trend(thisMonth.enrolments, lastMonth.enrolments), spark: m.map((x) => x.enrolments), to: "/courses" },
     { key: "orders", tone: "blue", icon: I.cart, label: "Orders (12 months)", value: data.orders.paid, sub: `${data.orders.failed} failed · ${data.orders.pending} not completed`, to: "/courses" },
     data.careers && { key: "careers", tone: "pink", icon: I.brief, label: "Career applications", value: data.careers.total, sub: `${data.careers.new} new · ${data.careers.shortlisted} shortlisted`, to: "/enquiries" },
   ].filter(Boolean);
@@ -324,12 +324,12 @@ function ActivityBars({ monthly, showEnquiries }) {
   const n = showEnquiries ? 2 : 1;
   const bw = Math.min(14, (slot - 8) / n);
   const y = (v) => T + (H - T - B) * (1 - v / max);
-  const series = [showEnquiries && ["enquiries", "Enquiries", "#7c5cdb"], ["enrolments", "Enrolments", "#1baf7a"]].filter(Boolean);
+  const series = [showEnquiries && ["enquiries", "Enquiries", "#7c5cdb"], ["enrolments", "Enrollments", "#1baf7a"]].filter(Boolean);
   return (
-    <Panel title="Enquiries & enrolments per month" className="pdx-panel--wide">
+    <Panel title="Enquiries & enrollments per month" className="pdx-panel--wide">
       <ul className="pdx-legend pdx-legend--row">{series.map(([k, label, color]) => <li key={k}><i style={{ background: color }} /><span>{label}</span></li>)}</ul>
       <div className="pdx-plot" onMouseLeave={() => setHover(null)}>
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Enquiries and enrolments per month">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Enquiries and enrollments per month">
           {[0, max / 2, max].map((v) => <g key={v}><line x1={L} x2={W - 4} y1={y(v)} y2={y(v)} className="pdx-gridline" /><text x={L - 8} y={y(v) + 4} textAnchor="end" className="pdx-axis">{Math.round(v)}</text></g>)}
           {monthly.map((d, i) => {
             const x0 = L + i * slot + (slot - (bw * n + 2 * (n - 1))) / 2;

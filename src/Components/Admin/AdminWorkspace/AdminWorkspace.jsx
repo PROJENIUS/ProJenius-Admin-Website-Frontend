@@ -68,7 +68,7 @@ const pageInformation = {
   },
   "/courses": {
     title: "Course Management",
-    description: "Manage course content, publication, enrolments and payment records.",
+    description: "Manage course content, publication, enrollments and payment records.",
   },
   "/publishing": {
     title: "News & Insights",
