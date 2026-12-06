@@ -226,3 +226,8 @@
 .pa-course__row .pa-schedule input[type=date]{padding:8px 10px}
 .pa-course__row .pa-schedule__time>*{flex-shrink:0}
 .pa-course__row .pa-schedule .pa-schedule__note{flex:1 1 220px;margin:0 0 9px;color:#087ba6;font-size:.85rem;font-weight:600}
+
+/* Boxes that need attention after a save attempt: red border, light red fill */
+.pa-course__item-row input[aria-invalid="true"],
+.pa-course-editor [data-problem][aria-invalid="true"] { border-color:#cf3434 !important; background:#fffafa; box-shadow:0 0 0 3px rgba(207,52,52,.14); }
+.pa-course-editor [aria-invalid="true"]:focus { outline:2px solid #cf3434; outline-offset:1px; }

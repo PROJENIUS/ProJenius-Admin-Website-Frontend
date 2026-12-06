@@ -18,7 +18,10 @@ async function request(path, { csrf = false, ...options } = {}) {
 const query = (values = {}) => { const params = new URLSearchParams(); for (const [key,value] of Object.entries(values)) if (value !== "" && value !== undefined && value !== null) params.set(key, value); return params.toString() ? `?${params}` : ""; };
 export const listCourses = (filters) => request(`/courses${query({ limit: 20, ...filters })}`);
 export const listCourseScheduleHistory = (id) => request(`/courses/${encodeURIComponent(id)}/schedule-history`);
-export const saveCourse = (course, id) => request(id ? `/courses/${encodeURIComponent(id)}` : "/courses", { method: id ? "PATCH" : "POST", csrf: true, body: JSON.stringify(course) });
+export const saveCourse = (course, id, { clearDraft = false } = {}) => request(id ? `/courses/${encodeURIComponent(id)}${clearDraft ? "?clearDraft=1" : ""}` : "/courses", { method: id ? "PATCH" : "POST", csrf: true, body: JSON.stringify(course) });
+/* Draft changes of a live or scheduled course: saved here, not shown on the website. */
+export const saveCourseDraftChanges = (id, course) => request(`/courses/${encodeURIComponent(id)}/draft`, { method: "PUT", csrf: true, body: JSON.stringify(course) });
+export const discardCourseDraftChanges = (id) => request(`/courses/${encodeURIComponent(id)}/draft`, { method: "DELETE", csrf: true });
 export const setCourseState = (id, action, scheduledAt) => request(`/courses/${encodeURIComponent(id)}/state`, { method: "PATCH", csrf: true, body: JSON.stringify({ action, scheduledAt }) });
 export const uploadCourseImage = (id, form) => request(`/courses/${encodeURIComponent(id)}/image`, { method: "POST", csrf: true, body: form });
 export const listEnrollments = (filters) => request(`/enrollments${query({ limit: 20, ...filters })}`);

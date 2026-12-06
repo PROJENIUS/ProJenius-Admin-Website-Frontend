@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { hasPermission } from "../../../utils/adminAccess";
 import { buildCoursePayload } from "../../../utils/courseManagementForm";
-import { getCourseEditorSectionStatuses, validateCourseForPublish } from "../../../utils/courseEditorValidation";
+import { COURSE_EDITOR_SECTIONS, findCourseEntryProblems, getCourseEditorSectionStatuses, sectionForServerError, validateCourseForPublish } from "../../../utils/courseEditorValidation";
 import CourseEditorSections from "./CourseEditorSections";
 import CourseLivePreview from "./CourseLivePreview";
 import CourseContentSettings from "./CourseContentSettings";
-import { courseAdminImageUrl, downloadCourseReceipt, exportCourseReport, getCourseAnalytics, getEnrollmentDetails, listCommonCourseFaqs, listCourses, listCourseNotifications, listEnrollments, listPayments, listRefunds, retryCourseNotification, retryPaymentNotifications, saveCourse, setCourseState, uploadCourseImage } from "../../../services/courseManagementService";
+import { courseAdminImageUrl, downloadCourseReceipt, exportCourseReport, getCourseAnalytics, getEnrollmentDetails, listCommonCourseFaqs, listCourses, listCourseNotifications, listEnrollments, listPayments, listRefunds, retryCourseNotification, retryPaymentNotifications, saveCourse, saveCourseDraftChanges, discardCourseDraftChanges, setCourseState, uploadCourseImage } from "../../../services/courseManagementService";
 import "./CourseManagement.css";
 import { deepLinkSearch } from "../../../utils/deepLink";
 import { ExampleBanner, PreviewModal } from "../Common/EditorAids";
@@ -29,6 +29,8 @@ export default function CourseManagement({ admin, onNavigate }) {
   const [fullPreview, setFullPreview] = useState(false);
   const [schedulingId, setSchedulingId] = useState("");
   const [editorSection, setEditorSection] = useState("hero"), [publishIssues, setPublishIssues] = useState([]), [saving, setSaving] = useState(false);
+  // After a save attempt finds empty boxes, keep marking them (each clears as it is fixed).
+  const [checkEntries, setCheckEntries] = useState(false);
   const selectedPreviewUrlRef = useRef("");
   // Draft autosave: unsaved edits survive a session timeout or a closed tab.
   const DRAFT_KEY = "pa-course-draft";
@@ -57,8 +59,44 @@ export default function CourseManagement({ admin, onNavigate }) {
   const currentPublishIssues = validateCourseForPublish(form, { image, savedCover });
   const visiblePublishIssues = publishIssues.filter((previous) => currentPublishIssues.some((current) => current.section === previous.section && current.field === previous.field));
   const sectionStatuses = getCourseEditorSectionStatuses(form, { image, savedCover });
-  const editingCourse = courses.find((course) => course._id === editing);
+  const entryProblems = checkEntries ? findCourseEntryProblems(form) : [];
+  /* Open a section, then scroll to the box (or the first red box) and put the cursor in it. */
+  const goToProblem = (section, key) => {
+    if (section) setEditorSection(section);
+    const reveal = () => {
+      const box = editorWorkspaceRef.current;
+      const field = box?.querySelector(key ? `[data-problem="${key}"]` : '.pa-course-editor__section [aria-invalid="true"]') || box?.querySelector(".pa-course-editor__section");
+      if (!field) return;
+      field.scrollIntoView({ behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+      if (typeof field.focus === "function" && field.matches("input, textarea, select, [contenteditable]")) field.focus({ preventScroll: true });
+    };
+    window.requestAnimationFrame(() => window.requestAnimationFrame(reveal));
+  };
+  /* Before saving: find every empty or incomplete box. Returns true (and shows them) when the save must wait. */
+  const stopForProblems = (checkPublishRules, what) => {
+    const entries = findCourseEntryProblems(form);
+    // Lists already marked box by box (curriculum, projects, FAQs…) are not counted twice.
+    const marked = new Set(entries.map((entry) => entry.key.split(".")[0]));
+    const issues = (checkPublishRules ? validateCourseForPublish(form, { image, savedCover }) : []).filter((issue) => !marked.has(issue.field));
+    setPublishIssues(issues);
+    if (!entries.length && !issues.length) { setCheckEntries(false); return false; }
+    setCheckEntries(true);
+    const order = COURSE_EDITOR_SECTIONS.map((section) => section.id);
+    const candidates = [...issues.map((issue) => ({ section: issue.section, key: null })), ...entries];
+    const first = candidates.sort((a, b) => order.indexOf(a.section) - order.indexOf(b.section))[0];
+    const total = entries.length + issues.length;
+    setNotice(""); setError(`${total} item${total === 1 ? "" : "s"} need${total === 1 ? "s" : ""} attention before ${what}. They are marked in red; the first one is open now.`);
+    goToProblem(first.section, first.key);
+    return true;
+  };
+  // Also look in the unfiltered list, so a filter (e.g. Status › Draft) never hides what is being edited.
+  const editingCourse = courses.find((course) => course._id === editing) || previewCourses.find((course) => course._id === editing);
   const editingLive = Boolean(editing && editingCourse?.status === "published");
+  // Live and scheduled courses keep "Save draft" changes apart from what the website shows.
+  const canKeepDraft = Boolean(editing && ["published", "scheduled"].includes(editingCourse?.status) && can("courses:edit"));
+  const hasSavedDraft = Boolean(editingCourse?.draftSavedAt);
+  const whenSaved = (value) => new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const goesLiveLabel = editingLive ? "Save & update website" : "Save changes";
   const courseForEditCanPublish = Boolean(editing && can("courses:publish") && !editingLive);
   const livePreviewImage = selectedPreviewUrl || (editing && savedCover ? courseAdminImageUrl(editing) : savedCover?.url || "");
   useEffect(() => {
@@ -98,23 +136,26 @@ export default function CourseManagement({ admin, onNavigate }) {
   const selectImage = (file) => { if (selectedPreviewUrlRef.current) URL.revokeObjectURL(selectedPreviewUrlRef.current); selectedPreviewUrlRef.current = file ? URL.createObjectURL(file) : ""; setSelectedPreviewUrl(selectedPreviewUrlRef.current); setImage(file || null); if (file) setIsDirty(true); };
   const beginNewCourse = () => {
     if (hasUnsavedChanges && !window.confirm("Discard unsaved course changes and start a new course?")) return;
-    setPreview(null); setEditing(null); setEditorSection("hero"); setPublishIssues([]); setError(""); setNotice("");
+    setPreview(null); setEditing(null); setEditorSection("hero"); setPublishIssues([]); setCheckEntries(false); setError(""); setNotice("");
     selectImage(null); setSavedCover(null); setForm(blank); setIsDirty(false);
     setNotice("New course: start with Course Hero, then save a draft any time.");
     showEditor();
   };
   const fillExample = () => {
     if (hasUnsavedChanges && !window.confirm("Replace the course in the editor with the example?")) return;
-    setPreview(null); setEditing(null); setEditorSection("hero"); setPublishIssues([]); setError("");
+    setPreview(null); setEditing(null); setEditorSection("hero"); setPublishIssues([]); setCheckEntries(false); setError("");
     selectImage(null); setSavedCover(null); setForm({ ...blank, ...EXAMPLE_COURSE }); setIsDirty(true);
     setNotice("Example course loaded. Look at the preview, then replace every part with your real course.");
   };
-  const edit = (course) => {
-    if (hasUnsavedChanges && !window.confirm("Discard unsaved course changes and load this course?")) return;
-    setPreview(null); setEditing(course._id); setEditorSection("hero"); setPublishIssues([]); selectImage(null); setSavedCover(course.coverImage || null);
+  const edit = (liveCourse, { skipConfirm = false } = {}) => {
+    if (!skipConfirm && hasUnsavedChanges && !window.confirm("Discard unsaved course changes and load this course?")) return;
+    // A live course with saved draft changes opens with the draft, not the live version.
+    const draft = liveCourse.draftSavedAt && liveCourse.draftChanges && typeof liveCourse.draftChanges === "object" ? Object.fromEntries(Object.entries(liveCourse.draftChanges).filter(([, value]) => value !== undefined && value !== null)) : null;
+    const course = draft ? { ...liveCourse, ...draft } : liveCourse;
+    setPreview(null); setEditing(course._id); setEditorSection("hero"); setPublishIssues([]); setCheckEntries(false); selectImage(null); setSavedCover(course.coverImage || null);
     const nextForm = { ...blank, ...Object.fromEntries(["title","slug","shortDescription","description","aboutContent","category","language","level","duration","deliveryMode","sessionLength","sessionCount","courseValidity","priceMinor","listPriceMinor","premiumEligible","enrollmentOpen","audience","prerequisites","prerequisitesDeclared","noPrerequisites","prerequisiteDetails","experienceLevel","highlights","badgeType","customBadgeLabel","badges","internalCostMinor","instructor","certificate","learningOutcomes","skills","tools","curriculum","projects","reviews","relatedCourseIds","faqs"].filter((key) => course[key] !== undefined).map((key) => [key, course[key]])), premiumEligible: typeof course.premiumEligible === "boolean" ? course.premiumEligible : undefined, imageAlt: course.coverImage?.alt || "", learningOutcomesText: (course.learningOutcomes || []).join("\n"), skillsText: (course.skills || []).join("\n"), toolsText: (course.tools || []).join("\n"), highlightsText: (course.highlights || []).join("\n"), badgesText: (course.badges || []).join("\n"), badgeType: course.badgeType || (course.badges?.[0] ? "other" : ""), customBadgeLabel: course.customBadgeLabel || (course.badgeType ? "" : course.badges?.[0] || ""), curriculum: (course.curriculum || []).map((module) => ({ ...module, topics: module.topics || [], practicalActivities: module.practicalActivities || [], lessons: module.lessons || [] })), projects: (course.projects || []).map((project) => ({ ...project, technologiesText: (project.technologies || []).join("\n") })) };
     setForm(nextForm); setIsDirty(false); setError("");
-    setNotice(`Editing “${course.title}”. Pick a section on the left and continue where you stopped, then press Save.`);
+    setNotice(draft ? `Opened your saved draft of “${liveCourse.title}” (saved ${whenSaved(liveCourse.draftSavedAt)}). The website still shows the live version until you press ${course.status === "published" ? "Save & update website" : "Save changes"}.` : `Editing “${course.title}”. Pick a section on the left and continue where you stopped, then press Save.`);
     showEditor();
   };
   const updateForm = (updater) => { setIsDirty(true); setForm(updater); };
@@ -131,7 +172,7 @@ export default function CourseManagement({ admin, onNavigate }) {
     setSaving(true); setError(""); setNotice("");
     try {
       const payload = buildCoursePayload(form, { canManageSchedule, creating: !editing });
-      const saved = await saveCourse(payload, editing);
+      const saved = await saveCourse(payload, editing, { clearDraft: canKeepDraft });
       setEditing(saved.item._id);
       let cover = saved.item.coverImage || savedCover;
       if (image) { const data = new FormData(); data.append("image", image); data.append("alt", form.imageAlt || ""); const uploaded = await uploadCourseImage(saved.item._id, data); cover = uploaded?.item || cover; selectImage(null); }
@@ -141,24 +182,51 @@ export default function CourseManagement({ admin, onNavigate }) {
       // The course stays open in the editor, so work can continue straight away
       // (or later: Existing Courses › Edit, or "Continue a draft" above the editor).
       setNotice(publish ? `Published “${form.title}”. It is live on the Courses page.` : editingLive ? `Updated “${form.title}” on the website. Refresh the course page to see the changes.` : editing ? `Saved “${form.title}”. You can keep editing, or come back to it any time.` : `Draft “${form.title || "Untitled course"}” saved. It stays open here; add more now or later from Existing Courses › Edit.`);
-      setIsDirty(false); setPublishIssues([]); setLoading(true); setReloadKey((value) => value + 1);
-    } catch (e) { setError(e.message); }
+      setIsDirty(false); setPublishIssues([]); setCheckEntries(false); setLoading(true); setReloadKey((value) => value + 1);
+    } catch (e) { showServerError(e.message); }
     finally { setSaving(false); }
+  };
+  /* A server rejection: say what it was and open the section it is about. */
+  const showServerError = (message) => {
+    const section = sectionForServerError(message);
+    const title = COURSE_EDITOR_SECTIONS.find((item) => item.id === section)?.title;
+    setError(title ? `${message} Opened “${title}” so you can fix it.` : message);
+    if (section) goToProblem(section, null);
   };
   const submit = async (event) => {
     event.preventDefault();
     // A live course must stay complete: check it like a publish before saving.
-    if (editingLive) {
-      const issues = validateCourseForPublish(form, { image, savedCover });
-      setPublishIssues(issues);
-      if (issues.length) { setEditorSection(issues[0].section); setError("This course is live. Complete the required information before updating the website."); return; }
-    }
+    if (stopForProblems(editingLive, editingLive ? "updating the website" : "saving")) return;
     await persistCourse(false);
   };
+  /* Save draft on a live or scheduled course: kept in the admin only. */
+  const saveDraftOnly = async () => {
+    if (saving || !editing) return;
+    if (stopForProblems(false, "saving the draft")) return;
+    setSaving(true); setError(""); setNotice("");
+    try {
+      const payload = buildCoursePayload(form, { canManageSchedule, creating: false });
+      await saveCourseDraftChanges(editing, payload);
+      clearDraft();
+      setNotice(`Draft saved for “${form.title || editingCourse?.title}”. The website is unchanged. Find it under Status › Draft or “Continue a saved draft”, and press ${goesLiveLabel} when it is ready.${image ? " The new cover image is applied only when you press " + goesLiveLabel + "." : ""}`);
+      setIsDirty(false); setCheckEntries(false); setLoading(true); setReloadKey((value) => value + 1);
+    } catch (e) { showServerError(e.message); }
+    finally { setSaving(false); }
+  };
+  const discardSavedDraft = async () => {
+    if (saving || !editing || !editingCourse) return;
+    if (!window.confirm(`Discard the saved draft changes of “${editingCourse.title}”? The editor goes back to what the website shows.`)) return;
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await discardCourseDraftChanges(editing);
+      edit({ ...editingCourse, draftChanges: null, draftSavedAt: null }, { skipConfirm: true });
+      setNotice(`Draft discarded. “${editingCourse.title}” is back to the live version.`);
+      setLoading(true); setReloadKey((value) => value + 1);
+    } catch (e) { setError(e.message); }
+    finally { setSaving(false); }
+  };
   const publishEdited = async () => {
-    const issues = validateCourseForPublish(form, { image, savedCover });
-    setPublishIssues(issues);
-    if (issues.length) { setEditorSection(issues[0].section); setError("Complete the required course information before publishing."); return; }
+    if (stopForProblems(true, "publishing")) return;
     if (!window.confirm(`Publish “${form.title}”?`)) return;
     await persistCourse(true);
   };
@@ -212,25 +280,25 @@ export default function CourseManagement({ admin, onNavigate }) {
             <button type="button" onClick={clearDraft}>Discard</button>
           </div>
         )}
-        {!editing && previewCourses.some((course) => course.status === "draft") && (
+        {!editing && previewCourses.some((course) => course.status === "draft" || course.draftSavedAt) && (
           <div className="pa-course__continue">
             <strong>Continue a saved draft:</strong>
-            {previewCourses.filter((course) => course.status === "draft").slice(0, 8).map((course) => <button type="button" key={course._id} onClick={() => edit(course)}>{course.title || "Untitled course"}</button>)}
+            {previewCourses.filter((course) => course.status === "draft" || course.draftSavedAt).slice(0, 8).map((course) => <button type="button" key={course._id} onClick={() => edit(course)}>{course.title || "Untitled course"}</button>)}
           </div>
         )}
         {/* Enter in a one-line box must not save (and empty) the form; only the Save buttons do. */}
         <form className="pa-course__form" onSubmit={submit} noValidate onKeyDown={(event) => { if (event.key === "Enter" && event.target.tagName === "INPUT" && !["submit", "button", "checkbox", "radio"].includes(event.target.type)) event.preventDefault(); }}>
           {/* Ten-section course form stays the single source of truth for save and preview. */}
-          <CourseEditorSections form={form} setForm={updateForm} setField={setField} activeSection={editorSection} setActiveSection={setEditorSection} sections={sectionStatuses} issues={visiblePublishIssues} editId={editing} canManageSchedule={canManageSchedule} canUploadImage={can("courses:uploadImage")} canViewInternalCost={can("courses:analytics:view")} courses={previewCourses} updateEntry={updateEntry} moveEntry={moveEntry} updateLesson={updateLesson} moveLesson={moveLesson} updateCurriculumChild={updateCurriculumChild} moveCurriculumChild={moveCurriculumChild} selectImage={selectImage} selectedPreviewUrl={selectedPreviewUrl} savedCover={savedCover} coverUrl={editing ? courseAdminImageUrl(editing) : ""} setError={setError} />
-          {editingLive && <p className="pa-course__live-note">This course is live. “Save & update website” changes the course page straight away.</p>}
-          <div className="pa-course__actions pa-course-editor__actions"><button type="submit" disabled={saving}>{saving ? "Saving…" : editingLive ? "Save & update website" : editing && editingCourse?.status === "scheduled" ? "Save changes" : "Save draft"}</button>{editing && courseForEditCanPublish && <button type="button" disabled={saving || isExampleText(form.title)} title={isExampleText(form.title) ? "Example content can’t be published." : undefined} onClick={publishEdited}>{saving ? "Saving…" : "Publish course"}</button>}{editing && <button type="button" disabled={saving} onClick={() => { if (hasUnsavedChanges && !window.confirm("Discard unsaved course changes?")) return; setEditing(null); setPublishIssues([]); setError(""); selectImage(null); setSavedCover(null); setForm(blank); setIsDirty(false); setEditorSection("hero"); setNotice("Closed the editor. Saved courses stay in Existing Courses below."); }}>Close editor</button>}</div>
+          <CourseEditorSections form={form} setForm={updateForm} setField={setField} activeSection={editorSection} setActiveSection={setEditorSection} sections={sectionStatuses} issues={visiblePublishIssues} entryProblems={entryProblems} onShowProblem={(problem) => goToProblem(problem.section, problem.key)} editId={editing} canManageSchedule={canManageSchedule} canUploadImage={can("courses:uploadImage")} canViewInternalCost={can("courses:analytics:view")} courses={previewCourses} updateEntry={updateEntry} moveEntry={moveEntry} updateLesson={updateLesson} moveLesson={moveLesson} updateCurriculumChild={updateCurriculumChild} moveCurriculumChild={moveCurriculumChild} selectImage={selectImage} selectedPreviewUrl={selectedPreviewUrl} savedCover={savedCover} coverUrl={editing ? courseAdminImageUrl(editing) : ""} setError={setError} />
+          {canKeepDraft && <p className="pa-course__live-note">{editingLive ? "This course is live." : "This course is scheduled."} “{goesLiveLabel}” {editingLive ? "changes the course page straight away" : "updates what will go live"}. “Save draft” keeps your changes here only, so you can finish them later.{hasSavedDraft ? ` Saved draft: ${whenSaved(editingCourse.draftSavedAt)}.` : ""}</p>}
+          <div className="pa-course__actions pa-course-editor__actions"><button type="submit" disabled={saving}>{saving ? "Saving…" : canKeepDraft ? goesLiveLabel : editing && editingCourse?.status === "scheduled" ? "Save changes" : "Save draft"}</button>{canKeepDraft && <button type="button" disabled={saving} onClick={saveDraftOnly}>{saving ? "Saving…" : "Save draft"}</button>}{canKeepDraft && hasSavedDraft && <button type="button" disabled={saving} onClick={discardSavedDraft}>Discard draft</button>}{editing && courseForEditCanPublish && <button type="button" disabled={saving || isExampleText(form.title)} title={isExampleText(form.title) ? "Example content can’t be published." : undefined} onClick={publishEdited}>{saving ? "Saving…" : "Publish course"}</button>}{editing && <button type="button" disabled={saving} onClick={() => { if (hasUnsavedChanges && !window.confirm("Discard unsaved course changes?")) return; setEditing(null); setPublishIssues([]); setCheckEntries(false); setError(""); selectImage(null); setSavedCover(null); setForm(blank); setIsDirty(false); setEditorSection("hero"); setNotice("Closed the editor. Saved courses stay in Existing Courses below."); }}>Close editor</button>}</div>
         </form>
         <CourseLivePreview form={form} imageUrl={livePreviewImage} courses={previewCourses} currentCourseId={editing} commonFaqs={commonFaqs} />
         {fullPreview && <PreviewModal title={form.title || "Your course"} devices={false} note="Exactly how this course appears on the Courses page card and on its own course page. Use the Card / Page and Desktop / Phone switches inside." onClose={() => setFullPreview(false)}><CourseLivePreview form={form} imageUrl={livePreviewImage} courses={previewCourses} currentCourseId={editing} commonFaqs={commonFaqs} /></PreviewModal>}
       </section>}
       <section className="pa-course__panel pa-course__existing" aria-labelledby="pa-course-existing-heading"><header className="pa-course__existing-heading"><div><span>DATABASE-BACKED LIST</span><h2 id="pa-course-existing-heading">Existing Courses</h2><p>Search and manage saved courses. Opening a course loads it into the editor and both live previews.</p></div></header>
         <CourseFilters activeTab="courses" filters={filters} updateFilters={updateFilters} courses={courses} canListCourses={can("courses:list")} />
-        {courses.map((course) => <article className="pa-course__row" key={course._id}><div><strong>{isExampleText(course.title) && <span className="pa-aids__badge">EXAMPLE · DRAFT ONLY</span>}{course.title}</strong><span className="pa-course__row-tags"><span className={`pa-course__pill is-${course.status}`}>{readable(course.status).replace(/^./, (letter) => letter.toUpperCase())}</span>{editing === course._id && <button type="button" className="pa-course__pill is-open" onClick={showEditor} title="Go to the editor">✎ Editing now — go to editor ↑</button>}</span><span>{course.category || "No category"} · {money(course.priceMinor)}</span></div><div className="pa-course__actions">{can("courses:view") && <button onClick={() => can("courses:edit") ? edit(course) : setPreview(course)}>{can("courses:edit") ? (course.status === "draft" ? "Continue editing" : "Edit") : "View details"}</button>}{can("courses:publish") && course.status !== "published" && <button disabled={isExampleText(course.title)} title={isExampleText(course.title) ? "Example content can’t be published." : undefined} onClick={() => changeState(course, "publish")}>Publish</button>}{can("courses:schedule") && course.status !== "published" && <button disabled={isExampleText(course.title)} onClick={() => changeState(course, "schedule")}>{schedulingId === course._id ? "Close schedule" : "Schedule"}</button>}{can("courses:unpublish") && course.status === "published" && <button onClick={() => changeState(course, "unpublish")}>Unpublish</button>}{can("courses:archive") && course.status !== "archived" && <button onClick={() => changeState(course, "archive")}>Archive</button>}</div>{schedulingId === course._id && <SchedulePicker busy={saving} onSave={(local) => runState(course, "schedule", fromLocalDateTime(local, "Asia/Kolkata"))} onCancel={() => setSchedulingId("")} />}</article>)}
+        {courses.map((course) => <article className="pa-course__row" key={course._id}><div><strong>{isExampleText(course.title) && <span className="pa-aids__badge">EXAMPLE · DRAFT ONLY</span>}{course.title}</strong><span className="pa-course__row-tags"><span className={`pa-course__pill is-${course.status}`}>{readable(course.status).replace(/^./, (letter) => letter.toUpperCase())}</span>{course.draftSavedAt && <span className="pa-course__pill is-draft" title={`Saved ${whenSaved(course.draftSavedAt)}. Not on the website yet.`}>Draft changes saved</span>}{editing === course._id && <button type="button" className="pa-course__pill is-open" onClick={showEditor} title="Go to the editor">✎ Editing now — go to editor ↑</button>}</span><span>{course.category || "No category"} · {money(course.priceMinor)}</span></div><div className="pa-course__actions">{can("courses:view") && <button onClick={() => can("courses:edit") ? edit(course) : setPreview(course)}>{can("courses:edit") ? (course.status === "draft" || course.draftSavedAt ? "Continue editing" : "Edit") : "View details"}</button>}{can("courses:publish") && course.status !== "published" && <button disabled={isExampleText(course.title)} title={isExampleText(course.title) ? "Example content can’t be published." : undefined} onClick={() => changeState(course, "publish")}>Publish</button>}{can("courses:schedule") && course.status !== "published" && <button disabled={isExampleText(course.title)} onClick={() => changeState(course, "schedule")}>{schedulingId === course._id ? "Close schedule" : "Schedule"}</button>}{can("courses:unpublish") && course.status === "published" && <button onClick={() => changeState(course, "unpublish")}>Unpublish</button>}{can("courses:archive") && course.status !== "archived" && <button onClick={() => changeState(course, "archive")}>Archive</button>}</div>{schedulingId === course._id && <SchedulePicker busy={saving} onSave={(local) => runState(course, "schedule", fromLocalDateTime(local, "Asia/Kolkata"))} onCancel={() => setSchedulingId("")} />}</article>)}
         {!courses.length && <p>{loading ? "Loading saved courses…" : "No courses match these filters."}</p>}{preview && <article className="pa-course__preview"><h3>{preview.title}</h3><p>{preview.shortDescription}</p><p>{preview.description}</p><p>{preview.duration} · {preview.deliveryMode} · {money(preview.priceMinor)}</p><button type="button" onClick={() => setPreview(null)}>Close details</button></article>}
         <div className="pa-course__pager">{pagination.pages > 1 && <><button disabled={pagination.page <= 1} onClick={() => updateFilters((value) => ({ ...value, page: value.page - 1 }))}>Previous</button><span>{pagination.page} / {pagination.pages} · {pagination.total} courses</span><button disabled={pagination.page >= pagination.pages} onClick={() => updateFilters((value) => ({ ...value, page: value.page + 1 }))}>Next</button></>}</div>
       </section>

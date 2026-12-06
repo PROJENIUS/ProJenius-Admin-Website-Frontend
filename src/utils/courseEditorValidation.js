@@ -72,3 +72,48 @@ export function getCourseEditorSectionStatuses(form, options) {
     return { ...section, status, missing: sectionErrors.map((error) => error.short || error.message) };
   });
 }
+
+/* Boxes inside lists (modules, topics, projects, reviews, FAQs) that the server
+   rejects when empty. Checked before every save so the editor can open the
+   right section and mark each box in red, instead of a general error.
+   Each problem: { section, key, message } — key names one input, e.g. "curriculum.0.topics.2". */
+export function findCourseEntryProblems(form) {
+  const problems = [];
+  const blank = (value) => !String(value ?? "").trim();
+  const add = (section, key, message) => problems.push({ section, key, message });
+  (Array.isArray(form.curriculum) ? form.curriculum : []).forEach((module, m) => {
+    if (blank(module.title)) add("syllabus", `curriculum.${m}.title`, `Module ${m + 1}: enter the module title.`);
+    [["topics", "Topic"], ["practicalActivities", "Practical activity"]].forEach(([list, label]) => (module[list] || []).forEach((item, i) => {
+      if (blank(item.title)) add("syllabus", `curriculum.${m}.${list}.${i}`, `Module ${m + 1}: ${label.toLowerCase()} ${i + 1} is empty. Type it or remove the line.`);
+    }));
+    (module.lessons || []).forEach((lesson, i) => { if (blank(lesson.title)) add("syllabus", `curriculum.${m}.lessons.${i}`, `Module ${m + 1}: lesson ${i + 1} needs a title.`); });
+  });
+  (Array.isArray(form.projects) ? form.projects : []).forEach((project, i) => {
+    if (blank(project.title)) add("syllabus", `projects.${i}.title`, `Project ${i + 1}: enter a title, or remove the project.`);
+  });
+  (Array.isArray(form.reviews) ? form.reviews : []).forEach((review, i) => {
+    if (blank(review.studentName)) add("reviews", `reviews.${i}.studentName`, `Review ${i + 1}: enter the student name.`);
+    if (blank(review.testimonial)) add("reviews", `reviews.${i}.testimonial`, `Review ${i + 1}: enter the testimonial.`);
+    if (blank(review.reviewDate)) add("reviews", `reviews.${i}.reviewDate`, `Review ${i + 1}: choose the review date.`);
+  });
+  (Array.isArray(form.faqs) ? form.faqs : []).forEach((faq, i) => {
+    if (blank(faq.question)) add("faqs", `faqs.${i}.question`, `FAQ ${i + 1}: enter the question.`);
+    if (blank(faq.answer)) add("faqs", `faqs.${i}.answer`, `FAQ ${i + 1}: enter the answer.`);
+  });
+  return problems;
+}
+
+/* Best guess at which editor section a server error message is about. */
+export function sectionForServerError(message = "") {
+  const text = String(message);
+  if (/FAQ/i.test(text)) return "faqs";
+  if (/review|testimonial/i.test(text)) return "reviews";
+  if (/curriculum|module|lesson|topic|activit|project/i.test(text)) return "syllabus";
+  if (/outcome|skill|tool/i.test(text)) return "outcomes";
+  if (/price|certificate|paise/i.test(text)) return "purchase";
+  if (/about this course|highlight/i.test(text)) return "about";
+  if (/delivery|session|batch|deadline|timezone|start date|enrol/i.test(text)) return "delivery";
+  if (/related/i.test(text)) return "related";
+  if (/title|slug|category|duration|description|badge|thumbnail|image/i.test(text)) return "hero";
+  return "";
+}
